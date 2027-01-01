@@ -232,7 +232,7 @@ export function openClock(dialog: HTMLDialogElement, current: Crossing, done: (m
     num('flash').value = fmt(m.flash);
     num('buffer').value = fmt(m.buffer);
     num('width').value = fmt(current.width);
-    num('lanes').value = String(Math.max(2, Math.round(current.width / LANE_WIDTH)));
+    num('lanes').value = String(Math.max(2, Math.floor(current.width / LANE_WIDTH)));
     if (m.sample) q<HTMLInputElement>('#c-name').value = 'Sample video';
     num('lanes').oninput = () => {
       const n = num('lanes').valueAsNumber;

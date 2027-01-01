@@ -1,5 +1,5 @@
 import {
-  ISLAND_WIDTH, LANE_WIDTH, judge, positionAt, release, type Crossing, type Person,
+  ISLAND_WIDTH, judge, positionAt, release, type Crossing, type Person,
 } from './engine';
 import { drawPerson } from './figures';
 import { drawSignal } from './led';
@@ -17,7 +17,7 @@ export interface Layout {
 
 export function lanesFor(width: number, island: boolean) {
   const usable = width - (island ? ISLAND_WIDTH : 0);
-  const n = Math.max(2, Math.round(usable / LANE_WIDTH));
+  const n = Math.max(2, Math.round(usable / 12));
   const size = usable / n;
   const half = Math.ceil(n / 2);
   return Array.from({ length: n }, (_, i) => {

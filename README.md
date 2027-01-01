@@ -8,7 +8,7 @@ Walk signals are usually timed for someone moving at 3.5 feet per second. The Fe
 
 ## Use it
 
-1. The page opens on a sample six-lane-wide crossing, already running. Drag the white grips on the timeline, or drag the far curb, and the result repaints on the road.
+1. The page opens on a sample six-lane crossing, already running. Drag the white grips on the timeline, or drag the far curb, and the result repaints on the road.
 2. **Clock a real crosswalk** gets real numbers in. Tap along while you stand there, or give it a phone video of one full cycle. A computer-made sample clip is included.
 3. **Add 9 s for everyone** finds the fewest whole seconds that get all five people across.
 4. Scroll down for the signal manual's checks and a letter to the traffic engineer. The letter reports the timing you measured, not the fix.
