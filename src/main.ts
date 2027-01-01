@@ -5,11 +5,14 @@ import {
   LIMITS, PEOPLE, SAMPLE, checks, clamp, fmt, fromHash, judge, phaseAt, release, secondsNeeded, toHash,
   type Crossing, type Person,
 } from './engine';
-import { LOOKS } from './figures';
 import { resetLed } from './led';
-import { Scene } from './scene';
 import { writeLetter, type Source } from './letter';
 import { openClock } from './clock';
+import { openPace } from './pace';
+import { horn, isMuted, setEngine, setMuted, startSound, step, stopSound, tick } from './sound';
+import { World, type Walk } from './world';
+import { LOOKS } from './world/figures';
+import { lanesFor } from './world/textures';
 
 const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
 const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -22,20 +25,32 @@ const state = {
   source: (shared ? 'link' : 'sample') as Source,
   time: 0,
   playing: !calm,
-  rate: 4,
   hold: 0,
   beforeFix: null as Crossing | null,
   letterEdited: false,
 };
 
+/** One crossing in first person. Time runs at real speed and starts just before WALK. */
+interface Run extends Walk { turn: number | null; steered: boolean; stepped: boolean; finished: boolean; honked: boolean; lastStep: number }
+let run: Run | null = null;
+const LEAD_IN = -2.4;
+
 const people = (): Person[] =>
   state.you ? [...PEOPLE, { id: 'you', label: 'Person you timed', speed: state.you, kind: 'you' }] : PEOPLE;
+const the = (p: Person) => (p.kind === 'you' ? 'the person you timed' : p.kind === 'walker' ? 'the person with a walker' : `the ${p.label.toLowerCase()}`);
+const feet = (n: number) => Math.max(1, Math.round(n));
 
-const scene = new Scene($<HTMLCanvasElement>('scene'));
+let world: World | null = null;
+try {
+  world = new World($<HTMLCanvasElement>('scene'));
+} catch {
+  $('stage').classList.add('flat');
+  $('tags').innerHTML = '<p>This browser can’t draw the 3D street. The timing, the letter and the signal reader below still work.</p>';
+}
 
 // ---------- time axis ----------
 
-/** The axis stays put while something is being dragged, otherwise the handle would run from the pointer. */
+/** The axis stays put while a grip is dragged, otherwise the grip would run from the pointer. */
 let frozenSpan: number | null = null;
 function span(): number {
   if (frozenSpan) return frozenSpan;
@@ -45,25 +60,6 @@ function span(): number {
 }
 
 // ---------- rendering ----------
-
-interface Stepper { key: 'width' | 'walk' | 'flash' | 'buffer'; label: string; unit: string; input: HTMLInputElement }
-const steppers: Stepper[] = ([
-  ['width', 'Road width', 'ft'], ['walk', 'Walk', 's'], ['flash', 'Flashing hand', 's'], ['buffer', 'Solid hand', 's'],
-] as const).map(([key, label, unit]) => {
-  const box = document.createElement('div');
-  box.className = 'stepper';
-  box.innerHTML = `<label for="in-${key}">${label}</label><div><button aria-label="Less ${label.toLowerCase()}">−</button><input id="in-${key}" type="number" inputmode="decimal" step="any"><span>${unit}</span><button aria-label="More ${label.toLowerCase()}">+</button></div>`;
-  const input = box.querySelector('input')!;
-  const [less, more] = box.querySelectorAll('button');
-  less.onclick = () => edit({ [key]: state.crossing[key] - 1 });
-  more.onclick = () => edit({ [key]: state.crossing[key] + 1 });
-  input.onchange = () => {
-    if (input.value.trim() !== '' && Number.isFinite(input.valueAsNumber)) edit({ [key]: input.valueAsNumber });
-    else render();
-  };
-  $('steppers').append(box);
-  return { key, label, unit, input };
-});
 
 function edit(change: Partial<Crossing>, keepFix = false) {
   const next = { ...state.crossing, ...change };
@@ -85,80 +81,71 @@ function syncHash() {
   }, 300);
 }
 
-function verdictText(): string {
-  const c = state.crossing;
-  const late = people().filter((p) => judge(c, p.speed).outcome === 'stranded');
-  const wait = people().filter((p) => judge(c, p.speed).outcome === 'island');
-  const names = (l: Person[]) => l.map((p) => p.label.toLowerCase()).join(', ');
-  if (late.length) return `${late.length} of ${people().length} still in the road when cars get a green: ${names(late)}.`;
-  if (wait.length) return `${wait.length} of ${people().length} must wait on the island: ${names(wait)}.`;
-  return 'Everyone reaches the far curb in time.';
+/** The slowest person caught in the road, or the slowest person if nobody is. */
+function lead(): Person {
+  const slowest = (l: Person[]) => l.reduce((a, b) => (b.speed < a.speed ? b : a));
+  const late = people().filter((p) => judge(state.crossing, p.speed).outcome === 'stranded');
+  return slowest(late.length ? late : people());
 }
 
-const pinsEl = $('pins');
 function render() {
   const c = state.crossing;
+  const all = people();
   const s = span();
   const pct = (t: number) => `${Math.min(100, Math.max(0, (t / s) * 100))}%`;
-  const bar = $('bar');
   const end = release(c);
+  const bar = $('bar');
   bar.style.setProperty('--walk', pct(c.walk));
   bar.style.setProperty('--flash', pct(c.walk + c.flash));
   bar.style.setProperty('--end', pct(end));
-  bar.style.setProperty('--off', pct(c.stepOff));
+  $('t-walk').innerHTML = `<span>Walk </span>${fmt(c.walk)} s`;
+  $('t-flash').innerHTML = `<span>Flashing hand </span>${fmt(c.flash)} s`;
+  $('t-solid').textContent = `${fmt(c.buffer)} s`;
 
-  const slider = (id: string, v: number, [lo, hi]: readonly [number, number], text: string) => {
+  const slider = (id: string, v: number, [lo, hi]: readonly [number, number]) => {
     const el = $(id);
     el.setAttribute('aria-valuemin', String(lo));
     el.setAttribute('aria-valuemax', String(hi));
     el.setAttribute('aria-valuenow', fmt(v));
-    el.setAttribute('aria-valuetext', text);
+    el.setAttribute('aria-valuetext', `${fmt(v)} seconds`);
   };
-  slider('grip-walk', c.walk, LIMITS.walk, `${fmt(c.walk)} seconds`);
-  slider('grip-flash', c.flash, LIMITS.flash, `${fmt(c.flash)} seconds`);
-  slider('grip-off', c.stepOff, [0, c.walk], `${fmt(c.stepOff)} seconds`);
-  slider('curb', c.width, LIMITS.width, `${fmt(c.width)} feet`);
-  $('curb-ft').textContent = `${fmt(c.width)} ft`;
+  slider('grip-walk', c.walk, LIMITS.walk);
+  slider('grip-flash', c.flash, LIMITS.flash);
+  slider('grip-solid', c.buffer, LIMITS.buffer);
+  $<HTMLInputElement>('width').value = String(c.width);
+  $('width-out').textContent = `${fmt(c.width)} ft`;
 
-  pinsEl.replaceChildren(...people().map((p, i) => {
-    const r = judge(c, p.speed);
-    const pin = document.createElement('div');
-    pin.className = `pin ${r.outcome}`;
-    pin.style.left = pct(r.arrival);
-    pin.style.setProperty('--coat', LOOKS[p.kind].coat);
-    pin.style.setProperty('--row', String(i));
-    pin.title = `${p.label} reaches the far curb at ${fmt(r.arrival)} s`;
-    pin.innerHTML = `<i></i><span>${fmt(r.arrival, 0)} s</span>`;
+  $('pins').replaceChildren(...all.map((p) => {
+    const pin = document.createElement('i');
+    pin.style.left = pct(judge(c, p.speed).arrival);
+    pin.style.background = LOOKS[p.kind].coat;
+    pin.title = `${p.label} reaches the far curb at ${fmt(judge(c, p.speed).arrival)} s`;
     return pin;
   }));
 
-  for (const st of steppers) if (document.activeElement !== st.input || Number(st.input.value) !== c[st.key]) st.input.value = fmt(c[st.key]);
-  $<HTMLInputElement>('island').checked = c.island;
+  $('cast').innerHTML = all.map((p) => {
+    const r = judge(c, p.speed);
+    return `<button data-id="${p.id}" class="${r.outcome}" aria-label="Cross as ${the(p)}"><i style="background:${LOOKS[p.kind].coat}"></i><span>${p.label}</span><b>${r.outcome === 'across' ? `${fmt(-r.lateBy)} s to spare` : `${feet(r.shortBy)} ft short`}</b></button>`;
+  }).join('') + `<button class="add" id="add-person">${state.you ? 'Remove the person you timed' : 'Add someone you know'}</button>`;
 
-  const add = secondsNeeded(c, people());
+  const add = secondsNeeded(c, all);
   const fix = $<HTMLButtonElement>('fix');
   fix.disabled = !state.beforeFix && add === 0;
-  fix.textContent = state.beforeFix ? `Undo the extra ${fmt(c.walk - state.beforeFix.walk)} s`
-    : add ? `Add ${add} s for everyone` : 'Everyone makes it';
-
+  fix.textContent = state.beforeFix ? `Undo the extra ${fmt(c.walk - state.beforeFix.walk)} s` : add ? `Add ${add} s for everyone` : 'Everyone makes it';
+  $('cross').textContent = `Cross as ${the(lead())}`;
   $('place-label').textContent = state.name || (state.source === 'sample' ? 'Sample crossing' : 'Your crossing');
-  $('verdict').textContent = verdictText();
+
+  const late = all.filter((p) => judge(c, p.speed).outcome !== 'across');
+  $('verdict').textContent = late.length
+    ? `${late.length} of ${all.length} still in the road when cars get a green: ${late.map((p) => p.label.toLowerCase()).join(', ')}.`
+    : 'Everyone reaches the far curb in time.';
 
   const rows = checks(c);
-  const main = rows.slice(0, 3).filter((k) => !k.pass).length;
-  const late = people().filter((p) => judge(c, p.speed).outcome !== 'across').length;
-  $('book-sum').textContent = main ? `This timing misses ${main} of the 3 national checks.`
-    : late ? `This timing passes all 3 national checks, and ${late} of ${people().length} people still don’t make it.`
-      : 'This timing passes all 3 national checks, and everyone makes it.';
-  $('checks').innerHTML = rows.map((k) => `<tr class="${k.pass ? 'ok' : 'no'}"><th scope="row">${k.title}<small>${k.how}</small></th><td>${fmt(k.need)} s</td><td>${fmt(k.have)} s</td><td><b>${k.pass ? 'Meets' : `Short ${fmt(k.need - k.have)} s`}</b></td></tr>`).join('');
-
-  $('people').innerHTML = people().map((p) => {
-    const r = judge(c, p.speed);
-    const says = r.outcome === 'across' ? `across with ${fmt(-r.lateBy)} s to spare`
-      : r.outcome === 'island' ? 'waits on the island' : `${Math.max(1, Math.round(r.shortBy))} ft short`;
-    return `<li class="${r.outcome}"><i style="background:${LOOKS[p.kind].coat}"></i><span>${p.label}</span><span>${fmt(p.speed, 2)} ft/s</span><b>${says}</b></li>`;
-  }).join('');
-  $('pace-clear').hidden = !state.you;
+  const missed = rows.slice(0, 3).filter((k) => !k.pass).length;
+  $('book-h').textContent = missed ? `This timing misses ${missed} of the 3 national checks`
+    : late.length ? `It passes all 3 national checks. ${late.length} of ${all.length} people still don’t make it.`
+      : 'It passes all 3 national checks, and everyone makes it';
+  $('checks').innerHTML = rows.map((k) => `<tr class="${k.pass ? 'ok' : 'no'}"><th scope="row">${k.title}</th><td>${fmt(k.need)} s</td><td>${fmt(k.have)} s</td><td><b>${k.pass ? 'Meets' : `${fmt(k.need - k.have)} s short`}</b></td></tr>`).join('');
 
   renderLetter();
   syncHash();
@@ -170,15 +157,159 @@ function renderLetter() {
   box.style.height = 'auto';
   box.style.height = `${box.scrollHeight + 4}px`;
   const measured = state.source === 'tapped' || state.source === 'video';
-  $('letter-note').textContent = state.letterEdited ? 'You edited this letter, so it no longer follows the numbers above. Clear the box to start over.'
-    : state.source === 'sample' ? 'These are sample numbers. Clock a real crosswalk before you send this.'
-      : measured ? 'Written from the numbers you measured. Check the road width before you send it.'
-        : 'Written from the numbers above. Only send it if you measured them.';
-  const place = state.name || 'a crossing';
-  $<HTMLAnchorElement>('mail-letter').href = `mailto:?subject=${encodeURIComponent(`Walk signal timing at ${place}`)}&body=${encodeURIComponent(box.value)}`;
+  $('letter-note').textContent = state.letterEdited ? 'You edited this letter. Clear it to start over.'
+    : state.source === 'sample' ? 'These are sample numbers. Clock a real crosswalk before you send it.'
+      : measured ? 'Written from your measurements. Check the road width first.'
+        : 'Only send this if you measured these numbers.';
+  $<HTMLAnchorElement>('mail-letter').href = `mailto:?subject=${encodeURIComponent(`Walk signal timing at ${state.name || 'a crossing'}`)}&body=${encodeURIComponent(box.value)}`;
 }
 
-// ---------- playback ----------
+// ---------- first person ----------
+
+function startRun(p: Person) {
+  startSound();
+  scrollTo({ top: 0 });
+  run = { person: p, feet: 0, moving: false, yaw: 0, pitch: 0, turn: null, steered: false, stepped: false, finished: false, honked: false, lastStep: 0 };
+  state.time = LEAD_IN;
+  document.body.classList.add('walking');
+  $('hud').hidden = false;
+  $('result').hidden = true;
+  syncHud();
+  $('stride').focus({ preventScroll: true });
+}
+
+function endRun() {
+  run = null;
+  stopSound();
+  document.body.classList.remove('walking');
+  $('hud').hidden = $('result').hidden = true;
+  restart();
+  $('cross').focus({ preventScroll: true });
+}
+
+function toggleStride() {
+  if (!run || run.finished || state.time < 0) return;
+  run.stepped = true;
+  run.moving = !run.moving;
+  syncHud();
+}
+
+function syncHud() {
+  if (!run) return;
+  const left = state.crossing.width - run.feet;
+  const waiting = state.time < 0;
+  $('to-go').textContent = waiting ? 'Wait for the signal' : run.stepped ? `${feet(left)} ft to go` : 'Press Step off';
+  const stride = $<HTMLButtonElement>('stride');
+  const label = run.moving ? 'Stop' : run.stepped ? 'Keep walking' : 'Step off';
+  if (stride.textContent !== label) stride.textContent = label;
+  stride.disabled = waiting;
+  stride.classList.toggle('primary', !run.moving);
+  $('sound').textContent = isMuted() ? 'Sound on' : 'Sound off';
+}
+
+function finish(made: boolean) {
+  if (!run) return;
+  run.finished = true;
+  const c = state.crossing;
+  const spare = release(c) - state.time;
+  const left = c.width - run.feet;
+  const add = secondsNeeded(c, people());
+  $('hud').hidden = true;
+  $('result').hidden = false;
+  $('result').classList.toggle('bad', !made);
+  $('result-h').textContent = made ? `Across, with ${fmt(Math.max(0, spare))} s to spare`
+    : run.feet > 0 ? `The cars have a green. You are ${feet(left)} ft from the curb.` : 'The cars have a green. You never left the curb.';
+  const again = $('again');
+  again.textContent = made ? 'Cross again' : add ? `Cross again with ${add} more seconds` : 'Cross again';
+  again.onclick = () => {
+    const p = run!.person;
+    if (!made && add) addSeconds();
+    startRun(p);
+  };
+  again.focus({ preventScroll: true });
+}
+
+function advanceRun(r: Run, dt: number) {
+  const c = state.crossing;
+  const before = state.time;
+  state.time += dt;
+  tick(before, state.time, phaseAt(c, state.time) === 'walk');
+  if (before < 0 && state.time >= 0) { syncHud(); $('stride').focus({ preventScroll: true }); }
+  if (r.moving) {
+    r.feet += r.person.speed * dt;
+    const stride = (1.1 + r.person.speed * 0.85) / 2;
+    if (Math.floor(r.feet / stride) !== r.lastStep && r.person.kind !== 'wheelchair') {
+      r.lastStep = Math.floor(r.feet / stride);
+      step(r.person.kind === 'walker' || (r.person.kind === 'cane' && r.lastStep % 2 === 0));
+    }
+    if (r.feet > c.width + 5) r.moving = false;
+  }
+  if (r.turn !== null && !r.steered) r.yaw += (r.turn - r.yaw) * (1 - Math.exp(-dt * 3.2));
+  if (r.finished) return;
+  const end = release(c);
+  if (r.feet >= c.width && state.time <= end) finish(true);
+  else if (state.time >= end) {
+    setEngine(1.6);
+    // Look toward the traffic: from the left in the near lanes, from the right in the far ones.
+    if (r.turn === null && r.feet > 0) r.turn = r.feet < lanesFor(c.width).find((l) => !l.near)!.from ? -0.72 : 0.72;
+    if (r.feet > 0 && !r.honked && state.time > end + 0.9) { r.honked = true; horn(); }
+    const pos = r.feet - r.person.speed * (r.moving ? state.time - end : 0);
+    if (state.time > end + 1.5) {
+      const now = r.feet;
+      r.feet = Math.max(0, pos);
+      finish(false);
+      r.feet = now;
+    }
+  }
+  if (!r.finished) syncHud();
+}
+
+$('cross').onclick = () => startRun(lead());
+$('cast').onclick = (e) => {
+  const b = (e.target as HTMLElement).closest('button');
+  if (!b) return;
+  if (b.id === 'add-person') {
+    if (state.you) { state.you = null; render(); } else {
+      openPace($<HTMLDialogElement>('clock'), (speed) => {
+        state.you = speed;
+        if (state.source === 'sample') state.source = 'edited';
+        render();
+        restart();
+      });
+    }
+    return;
+  }
+  startRun(people().find((p) => p.id === b.dataset.id)!);
+};
+$('stride').onclick = toggleStride;
+$('leave').onclick = $('back').onclick = endRun;
+$('sound').onclick = () => { setMuted(!isMuted()); syncHud(); };
+addEventListener('keydown', (e) => {
+  if (!run) return;
+  if (e.key === 'Escape') endRun();
+  else if ((e.key === ' ' || e.key === 'ArrowUp' || e.key === 'w') && (e.target as HTMLElement).tagName !== 'BUTTON') { e.preventDefault(); toggleStride(); }
+});
+document.addEventListener('visibilitychange', () => { if (document.hidden) stopSound(); else if (run) setEngine(0.5); });
+
+const sceneEl = $('scene');
+sceneEl.addEventListener('pointerdown', (e) => {
+  if (!run) return;
+  sceneEl.setPointerCapture(e.pointerId);
+  run.steered = true;
+  const [x0, y0, yaw, pitch] = [e.clientX, e.clientY, run.yaw, run.pitch];
+  const k = 1.9 / Math.min(innerWidth, 900);
+  const move = (ev: PointerEvent) => {
+    if (!run) return;
+    run.yaw = clamp(yaw - (ev.clientX - x0) * k, [-1.9, 1.9]);
+    run.pitch = clamp(pitch + (ev.clientY - y0) * k, [-0.7, 0.5]);
+  };
+  const up = () => { sceneEl.removeEventListener('pointermove', move); };
+  sceneEl.addEventListener('pointermove', move);
+  sceneEl.addEventListener('pointerup', up, { once: true });
+  sceneEl.addEventListener('pointercancel', up, { once: true });
+});
+
+// ---------- overview playback ----------
 
 const playBtn = $('play');
 function setPlaying(on: boolean) {
@@ -188,88 +319,89 @@ function setPlaying(on: boolean) {
   playBtn.setAttribute('aria-label', on ? 'Pause' : 'Play');
 }
 function restart() {
-  state.time = 0;
   setPlaying(!calm);
-  if (calm) state.time = release(state.crossing);
+  state.time = calm ? release(state.crossing) : 0;
 }
 playBtn.onclick = () => {
   if (!state.playing && state.time >= span()) state.time = 0;
   setPlaying(!state.playing);
 };
-$('rate').onclick = () => {
-  state.rate = state.rate === 4 ? 1 : 4;
-  $('rate').textContent = state.rate === 4 ? 'Speed: fast' : 'Speed: real';
-};
 
 let last = performance.now();
 function frame(now: number) {
-  const dt = Math.min(0.1, (now - last) / 1000);
+  // A long cap keeps first person in real time on slow machines. Tab switches still pause it.
+  const dt = Math.min(run ? 0.4 : 0.1, (now - last) / 1000);
   last = now;
   const s = span();
-  if (state.playing && !frozenSpan) {
+  if (run) advanceRun(run, dt);
+  else if (state.playing && !frozenSpan && !$<HTMLDialogElement>('clock').open) {
     if (state.time >= s) {
       state.hold += dt;
       if (state.hold > 1.4) { state.time = 0; state.hold = 0; }
     } else {
-      // Slow down as cars are released, so the moment that matters is readable.
-      const near = Math.abs(state.time - release(state.crossing) - 0.6) < 1.1;
-      state.time = Math.min(s, state.time + dt * (state.rate === 1 ? 1 : near ? 1 : 4));
+      // The overview runs fast and drops to real time as the cars are released.
+      const near = Math.abs(state.time - release(state.crossing) - 0.9) < 1.4;
+      state.time = Math.min(s, state.time + dt * (near ? 1 : 4));
     }
   }
-  scene.draw({ crossing: state.crossing, people: people(), time: state.time });
-  const g = scene.geo;
-  if (g) {
-    const curb = $('curb');
-    curb.style.transform = `translate(${g.right}px, ${g.bandBottom}px)`;
+  const seen = $('stage').getBoundingClientRect();
+  if (world && seen.bottom > 0 && !$<HTMLDialogElement>('clock').open) {
+    const tags = world.draw({ crossing: state.crossing, people: people(), time: state.time, walk: run }, dt);
+    drawTags(tags);
   }
-  $('playhead').style.left = `${Math.min(100, (state.time / s) * 100)}%`;
-  $('now').textContent = `${state.time.toFixed(1)} s`;
-  $('rail').dataset.phase = phaseAt(state.crossing, state.time);
+  $('playhead').style.left = `${Math.min(100, Math.max(0, (state.time / s) * 100))}%`;
   requestAnimationFrame(frame);
 }
 
-// ---------- direct manipulation ----------
+const tagEls = new Map<string, HTMLElement>();
+function drawTags(tags: { id: string; text: string; x: number; y: number }[]) {
+  for (const t of tags) {
+    let el = tagEls.get(t.id);
+    if (!el) { el = document.createElement('span'); tagEls.set(t.id, el); $('tags').append(el); }
+    if (el.textContent !== t.text) el.textContent = t.text;
+    el.style.transform = `translate(${Math.round(t.x)}px, ${Math.round(t.y)}px) translate(-50%, -100%)`;
+    el.hidden = false;
+  }
+  for (const [id, el] of tagEls) if (!tags.some((t) => t.id === id)) el.hidden = true;
+}
 
-function draggable(el: HTMLElement, opts: {
-  start: () => number; perPx: () => number; set: (v: number) => void; step: number; freeze?: boolean;
-}) {
+// ---------- signal bar ----------
+
+const bar = $('bar');
+function grip(id: string, key: 'walk' | 'flash' | 'buffer') {
+  const el = $(id);
+  const set = (v: number) => edit({ [key]: Math.round(v * 2) / 2 });
   el.addEventListener('pointerdown', (e) => {
     e.preventDefault();
     e.stopPropagation();
     el.focus({ preventScroll: true });
     el.setPointerCapture(e.pointerId);
     const x0 = e.clientX;
-    const v0 = opts.start();
-    const k = opts.perPx();
-    if (opts.freeze) frozenSpan = span();
-    el.classList.add('held');
-    const move = (ev: PointerEvent) => opts.set(v0 + (ev.clientX - x0) * k);
+    const v0 = state.crossing[key];
+    frozenSpan = span();
+    const k = frozenSpan / bar.clientWidth;
+    const move = (ev: PointerEvent) => set(v0 + (ev.clientX - x0) * k);
     const up = () => {
       el.removeEventListener('pointermove', move);
       el.removeEventListener('pointerup', up);
       el.removeEventListener('pointercancel', up);
-      el.classList.remove('held');
-      if (opts.freeze) { frozenSpan = null; render(); }
+      frozenSpan = null;
+      render();
     };
     el.addEventListener('pointermove', move);
     el.addEventListener('pointerup', up);
     el.addEventListener('pointercancel', up);
   });
   el.addEventListener('keydown', (e) => {
-    const d = { ArrowLeft: -1, ArrowDown: -1, ArrowRight: 1, ArrowUp: 1, PageUp: 5, PageDown: -5 }[e.key];
+    const d = { ArrowLeft: -0.5, ArrowDown: -0.5, ArrowRight: 0.5, ArrowUp: 0.5, PageUp: 5, PageDown: -5 }[e.key];
     if (!d) return;
     e.preventDefault();
-    opts.set(opts.start() + d * opts.step);
+    set(state.crossing[key] + d);
   });
 }
-
-const bar = $('bar');
-const secPerPx = () => span() / bar.clientWidth;
-const half = (v: number) => Math.round(v * 2) / 2;
-draggable($('grip-walk'), { start: () => state.crossing.walk, perPx: secPerPx, step: 0.5, freeze: true, set: (v) => edit({ walk: half(v) }) });
-draggable($('grip-flash'), { start: () => state.crossing.flash, perPx: secPerPx, step: 0.5, freeze: true, set: (v) => edit({ flash: half(v) }) });
-draggable($('grip-off'), { start: () => state.crossing.stepOff, perPx: secPerPx, step: 0.5, freeze: true, set: (v) => edit({ stepOff: half(v) }) });
-draggable($('curb'), { start: () => state.crossing.width, perPx: () => 1 / scene.geo.ppf, step: 1, set: (v) => edit({ width: Math.round(v) }) });
+grip('grip-walk', 'walk');
+grip('grip-flash', 'flash');
+grip('grip-solid', 'buffer');
 
 bar.addEventListener('pointerdown', (e) => {
   setPlaying(false);
@@ -285,57 +417,22 @@ bar.addEventListener('pointerdown', (e) => {
   bar.addEventListener('pointercancel', up, { once: true });
 });
 
-$<HTMLInputElement>('island').onchange = (e) => edit({ island: (e.target as HTMLInputElement).checked });
+$('width').oninput = () => edit({ width: $<HTMLInputElement>('width').valueAsNumber });
+
+function addSeconds() {
+  state.beforeFix ??= { ...state.crossing };
+  edit({ walk: state.crossing.walk + secondsNeeded(state.crossing, people()) }, true);
+}
 $('fix').onclick = () => {
   if (state.beforeFix) {
     const old = state.beforeFix;
     state.beforeFix = null;
     edit(old, true);
-  } else {
-    state.beforeFix = { ...state.crossing };
-    edit({ walk: state.crossing.walk + secondsNeeded(state.crossing, people()) }, true);
-  }
+  } else addSeconds();
   restart();
 };
 
-// ---------- pace, letter, clock ----------
-
-// On a phone the clock button would sit on top of the cars, so it moves down beside the transport.
-const narrow = matchMedia('(max-width: 760px)');
-const placeClock = () => (narrow.matches ? $('now') : document.querySelector('.blade')!).after($('open-clock'));
-narrow.addEventListener('change', placeClock);
-placeClock();
-
-let paceStart = 0;
-$('pace-btn').onclick = () => {
-  const btn = $('pace-btn');
-  const out = $('pace-out');
-  if (!paceStart) {
-    paceStart = performance.now();
-    btn.textContent = 'Stop at the mark';
-    out.textContent = 'Timing…';
-    return;
-  }
-  const secs = (performance.now() - paceStart) / 1000;
-  paceStart = 0;
-  btn.textContent = 'Start walking';
-  const ft = $<HTMLInputElement>('pace-ft').valueAsNumber;
-  const speed = ft / secs;
-  if (!(ft >= 5) || speed < LIMITS.speed[0] || speed > LIMITS.speed[1]) {
-    out.textContent = `That came out as ${Number.isFinite(speed) ? fmt(speed) : 'no'} ft/s, which isn’t a walking pace. Check the distance and try again.`;
-    return;
-  }
-  state.you = Math.round(speed * 100) / 100;
-  if (state.source === 'sample') state.source = 'edited';
-  out.textContent = `${fmt(ft)} ft in ${fmt(secs)} s is ${fmt(state.you, 2)} ft/s. They are on the crosswalk now.`;
-  render();
-  restart();
-};
-$('pace-clear').onclick = () => {
-  state.you = null;
-  $('pace-out').textContent = '';
-  render();
-};
+// ---------- letter and clock ----------
 
 $<HTMLInputElement>('place').value = state.name;
 $('place').oninput = () => {
@@ -364,7 +461,7 @@ $('open-clock').onclick = () => openClock($<HTMLDialogElement>('clock'), state.c
   state.name = m.name;
   $<HTMLInputElement>('place').value = state.name;
   state.letterEdited = false;
-  edit({ width: m.width, walk: m.walk, flash: m.flash, buffer: m.buffer, island: false });
+  edit({ width: m.width, walk: m.walk, flash: m.flash, buffer: m.buffer });
   state.source = m.source;
   render();
   restart();
@@ -380,8 +477,8 @@ addEventListener('hashchange', () => {
   restart();
 });
 
-document.fonts.load('800 40px "Overpass Variable"').then(() => scene.invalidate());
-document.fonts.load('700 20px "Overpass Mono"').then(() => resetLed());
+const fonts = Promise.all([document.fonts.load('800 40px "Overpass Variable"'), document.fonts.load('700 20px "Overpass Mono"')]);
+fonts.then(() => { resetLed(); world?.invalidateText(); renderLetter(); });
 render();
 restart();
 requestAnimationFrame(frame);

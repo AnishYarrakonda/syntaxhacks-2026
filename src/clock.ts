@@ -24,11 +24,11 @@ export function openClock(dialog: HTMLDialogElement, current: Crossing, done: (m
 
   function choose() {
     shell('Clock a real crosswalk', `
-      <p>You need one full cycle: the solid hand, then WALK, then the flashing hand, until the hand stops flashing. Stand on the sidewalk.</p>
+      <p>You need one full cycle, from a solid hand to the next solid hand. Stay on the sidewalk.</p>
       <div class="ways">
-        <button class="way" id="w-tap"><b>I’m standing there</b><span>Tap each time the signal changes.</span></button>
-        <button class="way" id="w-video"><b>I have a video</b><span>It finds the changes in the footage.</span></button>
-        <button class="way" id="w-sample"><b>Try a sample video</b><span>A computer-made clip, read the same way.</span></button>
+        <button class="way" id="w-tap">Tap along with the signal</button>
+        <button class="way" id="w-video">Read it from a video</button>
+        <button class="way" id="w-sample">Try a sample video</button>
       </div>
       <input type="file" id="file" accept="video/*" hidden>`);
     q('#w-tap').onclick = tap;
@@ -45,7 +45,7 @@ export function openClock(dialog: HTMLDialogElement, current: Crossing, done: (m
     shell('Tap when it happens', `
       <ol class="taps">${steps.map((s) => `<li>${s}<b></b></li>`).join('')}</ol>
       <button class="big" id="hit"></button>
-      <div class="row"><button class="plain" id="again">Start over</button><button class="plain" id="skip" hidden>I can’t see that, use 3 s</button></div>`);
+      <div class="row"><button class="btn" id="again">Start over</button><button class="btn" id="skip" hidden>I can’t see that, use 3 s</button></div>`);
     const at: number[] = [];
     const items = [...dialog.querySelectorAll('.taps li')];
     const hit = q('#hit');
@@ -82,7 +82,7 @@ export function openClock(dialog: HTMLDialogElement, current: Crossing, done: (m
       <div class="film"><canvas id="v-canvas"></canvas></div>
       <canvas id="v-strip" height="74" hidden></canvas>
       <p id="v-msg" role="status"></p>
-      <div class="row"><button class="sign" id="v-go" disabled>Read the signal</button><button class="plain" id="v-back">Back</button></div>`);
+      <div class="row"><button class="btn primary" id="v-go" disabled>Read the signal</button><button class="btn" id="v-back">Back</button></div>`);
     const { signal } = job;
     signal.addEventListener('abort', () => { if (!sample) URL.revokeObjectURL(src); });
     q('#v-back').onclick = choose;
@@ -131,8 +131,8 @@ export function openClock(dialog: HTMLDialogElement, current: Crossing, done: (m
     };
     paint();
     q('#v-help').textContent = sample
-      ? 'This clip is computer-made, with camera shake and grain added. The box is already around the signal. Drag to draw a new one.'
-      : 'Drag a box tightly around the walk signal. Leave a little room if the camera moves.';
+      ? 'A computer-made clip with camera shake and grain. The box is already drawn.'
+      : 'Drag a box around the walk signal.';
     go.disabled = false;
 
     let busy = false;
@@ -213,7 +213,7 @@ export function openClock(dialog: HTMLDialogElement, current: Crossing, done: (m
 
   function confirm(m: { walk: number; flash: number; buffer: number; source: Source; guessed: boolean; sample?: boolean }) {
     shell('Now the road', `
-      <p>Count the lanes you have to cross, including parking and turn lanes. Lanes are usually 10 to 12 feet, so this uses ${LANE_WIDTH}. If you can measure the road, use that instead.</p>
+      <p>Count every lane you cross, including parking and turn lanes, at ${LANE_WIDTH} ft each. A measured width is better.</p>
       <div class="fields">
         <label>Lanes <input type="number" id="c-lanes" min="2" max="12" step="1" inputmode="numeric"></label>
         <label>Road width, ft <input type="number" id="c-width" step="any" inputmode="decimal"></label>
@@ -223,10 +223,10 @@ export function openClock(dialog: HTMLDialogElement, current: Crossing, done: (m
         <label>Flashing, s <input type="number" id="c-flash" step="any" inputmode="decimal"></label>
         <label>Solid, s <input type="number" id="c-buffer" step="any" inputmode="decimal"></label>
       </div>
-      ${m.guessed ? '<p class="hint">Solid is the gap between the hand going solid and cross traffic getting a green. It wasn’t measured, so 3 s is assumed. Change it if you timed it.</p>' : ''}
-      <label class="wide">Where is it? <input type="text" id="c-name" maxlength="80" placeholder="Main St at 2nd Ave, north side" autocomplete="off"></label>
+      ${m.guessed ? '<p>Solid is the gap before cross traffic gets a green. It wasn’t timed, so 3 s is assumed.</p>' : ''}
+      <label class="wide">Where is it? <input type="text" id="c-name" maxlength="80" placeholder="Main at 2nd" autocomplete="off"></label>
       <p id="c-msg" role="alert"></p>
-      <div class="row"><button class="sign" id="c-go">See who makes it</button><button class="plain" id="c-back">Clock it again</button></div>`);
+      <div class="row"><button class="btn primary" id="c-go">See who makes it</button><button class="btn" id="c-back">Clock it again</button></div>`);
     const num = (id: string) => q<HTMLInputElement>(`#c-${id}`);
     num('walk').value = fmt(m.walk);
     num('flash').value = fmt(m.flash);

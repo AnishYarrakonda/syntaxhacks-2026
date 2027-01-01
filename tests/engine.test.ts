@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { PEOPLE, SAMPLE, checks, fromHash, judge, phaseAt, positionAt, release, secondsNeeded, toHash } from '../src/engine';
+import { PEOPLE, SAMPLE, checks, fromHash, judge, phaseAt, secondsNeeded, toHash } from '../src/engine';
 
 const person = (id: string) => PEOPLE.find((p) => p.id === id)!;
 
@@ -20,13 +20,6 @@ describe('crossing model', () => {
     expect(PEOPLE.every((p) => judge(fixed, p.speed).outcome === 'across')).toBe(true);
     expect(PEOPLE.every((p) => judge(almost, p.speed).outcome === 'across')).toBe(false);
   });
-  it('lets slow walkers wait on an island', () => {
-    const c = { ...SAMPLE, island: true };
-    expect(judge(c, 2.07).outcome).toBe('island');
-    expect(positionAt(c, 2.07, release(c))).toBe(36);
-    expect(judge(c, 4).outcome).toBe('across');
-    expect(judge(c, 1).outcome).toBe('stranded');
-  });
   it('passes the national checks and fails the 2.8 ft/s one on the sample', () => {
     expect(checks(SAMPLE).map((k) => k.pass)).toEqual([true, true, true, false]);
   });
@@ -34,7 +27,7 @@ describe('crossing model', () => {
 
 describe('share links', () => {
   it('round trips', () => {
-    const c = { ...SAMPLE, island: true, walk: 7.5 };
+    const c = { ...SAMPLE, walk: 7.5 };
     expect(fromHash('#' + toHash(c, 'Oak & 1st', 2.35))).toEqual({ crossing: c, name: 'Oak & 1st', you: 2.35 });
   });
   it('rejects junk and clamps extremes', () => {

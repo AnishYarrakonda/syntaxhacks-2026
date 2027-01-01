@@ -11,8 +11,6 @@ export interface Crossing {
   buffer: number;
   /** How long after WALK appears people step off the curb. */
   stepOff: number;
-  /** A refuge island in the middle of the road. */
-  island: boolean;
 }
 
 export interface Person {
@@ -22,7 +20,6 @@ export interface Person {
   kind: 'adult' | 'older' | 'cane' | 'walker' | 'wheelchair' | 'you';
 }
 
-export const ISLAND_WIDTH = 6;
 export const LANE_WIDTH = 11;
 
 export const LIMITS = {
@@ -34,7 +31,7 @@ export const LIMITS = {
 } as const;
 
 export const SAMPLE: Crossing = {
-  width: 72, walk: 7, flash: 18, buffer: 3, stepOff: 2, island: false,
+  width: 72, walk: 7, flash: 18, buffer: 3, stepOff: 2,
 };
 
 /** Mean walking speeds from the FHWA University Course on Bicycle and Pedestrian Transportation, lesson 8. */
@@ -54,15 +51,14 @@ export const release = (c: Crossing) => c.walk + c.flash + c.buffer;
 export type Phase = 'walk' | 'flash' | 'solid' | 'released';
 
 export function phaseAt(c: Crossing, t: number): Phase {
+  if (t < 0) return 'solid';
   if (t < c.walk) return 'walk';
   if (t < c.walk + c.flash) return 'flash';
   if (t < release(c)) return 'solid';
   return 'released';
 }
 
-const islandEdges = (c: Crossing) => [(c.width - ISLAND_WIDTH) / 2, (c.width + ISLAND_WIDTH) / 2] as const;
-
-export type Outcome = 'across' | 'island' | 'stranded';
+export type Outcome = 'across' | 'stranded';
 
 export interface Result {
   outcome: Outcome;
@@ -74,17 +70,8 @@ export interface Result {
   lateBy: number;
 }
 
-/** True when the person reaches the island and cannot finish the second half in time. */
-function stopsOnIsland(c: Crossing, speed: number): boolean {
-  if (!c.island) return false;
-  const near = islandEdges(c)[0];
-  return c.stepOff + near / speed <= release(c) && c.stepOff + c.width / speed > release(c);
-}
-
 export function positionAt(c: Crossing, speed: number, t: number): number {
-  const free = Math.max(0, t - c.stepOff) * speed;
-  if (stopsOnIsland(c, speed)) return Math.min(free, c.width / 2);
-  return free;
+  return Math.max(0, t - c.stepOff) * speed;
 }
 
 export function judge(c: Crossing, speed: number): Result {
@@ -94,7 +81,7 @@ export function judge(c: Crossing, speed: number): Result {
   if (lateBy <= 1e-9) return { outcome: 'across', arrival, shortBy: 0, lateBy };
   const at = Math.max(0, end - c.stepOff) * speed;
   return {
-    outcome: stopsOnIsland(c, speed) ? 'island' : 'stranded',
+    outcome: 'stranded',
     arrival, lateBy, shortBy: c.width - at,
   };
 }
@@ -142,7 +129,6 @@ export function toHash(c: Crossing, name: string, you: number | null): string {
   const p = new URLSearchParams({
     ft: fmt(c.width), walk: fmt(c.walk), flash: fmt(c.flash), solid: fmt(c.buffer), off: fmt(c.stepOff),
   });
-  if (c.island) p.set('island', '1');
   if (you) p.set('you', fmt(you, 2));
   if (name) p.set('at', name);
   return p.toString();
@@ -163,7 +149,6 @@ export function fromHash(hash: string): { crossing: Crossing; name: string; you:
     flash: clamp(flash, LIMITS.flash),
     buffer: clamp(num('solid') ?? 3, LIMITS.buffer),
     stepOff: 0,
-    island: p.get('island') === '1',
   };
   crossing.stepOff = clamp(num('off') ?? 2, [0, crossing.walk]);
   const you = num('you');

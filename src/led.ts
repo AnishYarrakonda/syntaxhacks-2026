@@ -81,38 +81,26 @@ export function signalState(c: Crossing, t: number) {
   };
 }
 
-export function drawSignal(ctx: CanvasRenderingContext2D, x: number, y: number, w: number, c: Crossing, t: number) {
+/** Changes only when a different set of lamps is lit. */
+export function signalKey(c: Crossing, t: number) {
+  const s = signalState(c, t);
+  return `${s.man}${s.hand}${s.count}`;
+}
+
+export function paintSignal(ctx: CanvasRenderingContext2D, c: Crossing, t: number) {
   shapes ??= { hand: sample(hand), man: sample(man) };
   const s = signalState(c, t);
-  const pad = w * 0.06;
-  const cell = (w - pad * 2) / COLS;
-  const h = cell * ROWS + pad * 2;
   const num = s.count === null ? null : digits(s.count);
-
-  ctx.save();
-  ctx.translate(x, y);
-  ctx.fillStyle = 'rgba(20,22,26,.35)';
-  ctx.beginPath();
-  ctx.roundRect(w * 0.04, w * 0.05, w, h, w * 0.05);
-  ctx.fill();
-  ctx.fillStyle = '#e6a800';
-  ctx.beginPath();
-  ctx.roundRect(0, 0, w, h, w * 0.05);
-  ctx.fill();
-  ctx.fillStyle = '#0c0d0e';
-  ctx.beginPath();
-  ctx.roundRect(pad * 0.55, pad * 0.55, w - pad * 1.1, h - pad * 1.1, w * 0.025);
-  ctx.fill();
-
-  const r = cell * 0.4;
+  const { width, height } = ctx.canvas;
+  const cell = width / (COLS + 2);
+  const top = (height - cell * ROWS) / 2;
+  ctx.fillStyle = '#0b0c0d';
+  ctx.fillRect(0, 0, width, height);
   for (let i = 0; i < COLS * ROWS; i++) {
-    const lit = (s.man && shapes.man[i]) ? '#fdfdf4'
-      : (s.hand && shapes.hand[i]) || num?.[i] ? '#ff7a1a' : '#1e2021';
-    ctx.fillStyle = lit;
+    const on = (s.man && shapes.man[i]) ? '#fffdf0' : (s.hand && shapes.hand[i]) || num?.[i] ? '#ff7a1a' : '#1b1d1f';
+    ctx.fillStyle = on;
     ctx.beginPath();
-    ctx.arc(pad + (i % COLS + 0.5) * cell, pad + (Math.floor(i / COLS) + 0.5) * cell, r, 0, 7);
+    ctx.arc(((i % COLS) + 1.5) * cell, top + (Math.floor(i / COLS) + 0.5) * cell, cell * (on === '#1b1d1f' ? 0.36 : 0.47), 0, 7);
     ctx.fill();
   }
-  ctx.restore();
-  return h;
 }

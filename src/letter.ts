@@ -22,12 +22,12 @@ export function writeLetter(c: Crossing, people: Person[], place: string, source
   const out = [
     'To the traffic engineering department,',
     `I am asking you to review the walk signal timing at ${where}.`,
-    `${METHOD[source]} The crossing is about ${fmt(c.width)} feet from curb to curb${c.island ? ', with an island in the middle' : ''}. WALK shows for ${s(c.walk)}, the hand flashes for ${s(c.flash)}, and the hand is solid for ${s(c.buffer)} before cross traffic gets a green. That is ${s(release(c))} in total.`.trim(),
+    `${METHOD[source]} The crossing is about ${fmt(c.width)} feet from curb to curb. WALK shows for ${s(c.walk)}, the hand flashes for ${s(c.flash)}, and the hand is solid for ${s(c.buffer)} before cross traffic gets a green. That is ${s(release(c))} in total.`.trim(),
   ];
   if (late.length) {
     const rows = late.map((p) => {
       const r = judge(c, p.speed);
-      return `- ${p.label}, ${fmt(p.speed, 2)} ft/s: ${r.outcome === 'island' ? 'only reaches the island' : `${Math.max(1, Math.round(r.shortBy))} feet from the curb`} when cars are released`;
+      return `- ${p.label}, ${fmt(p.speed, 2)} ft/s: ${Math.max(1, Math.round(r.shortBy))} feet from the curb when cars are released`;
     });
     out.push(`For someone who steps off ${s(c.stepOff)} after WALK appears, these average walking speeds from the Federal Highway Administration do not make it across in time:\n${rows.join('\n')}`);
   } else {

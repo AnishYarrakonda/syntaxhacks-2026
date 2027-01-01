@@ -5,70 +5,76 @@ import assert from 'node:assert/strict';
 const require = createRequire(execSync('npm root -g').toString().trim() + '/');
 const { chromium } = require('playwright');
 const url = process.argv[2] ?? 'http://localhost:5199/';
-const browser = await chromium.launch({ executablePath: '/usr/bin/google-chrome', proxy: url.startsWith('https') && process.env.HTTPS_PROXY ? { server: process.env.HTTPS_PROXY } : undefined });
+const browser = await chromium.launch({ args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'], executablePath: '/usr/bin/google-chrome', proxy: url.startsWith('https') && process.env.HTTPS_PROXY ? { server: process.env.HTTPS_PROXY } : undefined });
 
 async function run(name, viewport, mobile) {
   const ctx = await browser.newContext({ viewport, hasTouch: mobile, isMobile: mobile, permissions: ['clipboard-read', 'clipboard-write'] });
   const p = await ctx.newPage();
   const problems = [];
-  p.on('console', (m) => ['error', 'warning'].includes(m.type()) && problems.push(m.text()));
+  p.on('console', (m) => ['error', 'warning'].includes(m.type()) && !m.text().includes('GL Driver Message') && problems.push(m.text()));
   p.on('pageerror', (e) => problems.push(e.message));
   p.on('requestfailed', (r) => problems.push(`failed ${r.url()}`));
   await p.goto(url);
-  const val = (id) => p.inputValue(`#in-${id}`).then(Number);
+  const walk = () => p.getAttribute('#grip-walk', 'aria-valuenow').then(Number);
+  const now = (id) => p.getAttribute(`#grip-${id}`, 'aria-valuenow').then(Number);
   const text = (sel) => p.textContent(sel);
   const drag = async (sel, dx) => {
-    await p.locator(sel).scrollIntoViewIfNeeded();
     const b = await p.locator(sel).boundingBox();
     const [x, y] = [b.x + b.width / 2, b.y + b.height / 2];
     await p.mouse.move(x, y);
     await p.mouse.down();
-    await p.mouse.move(x + dx / 2, y, { steps: 3 });
-    await p.mouse.move(x + dx, y, { steps: 3 });
+    await p.mouse.move(x + dx, y, { steps: 4 });
     await p.mouse.up();
   };
-  assert.ok((await p.evaluate(() => document.documentElement.scrollWidth)) <= viewport.width, 'sideways scroll');
+  const fits = async (what) => assert.ok((await p.evaluate(() => document.documentElement.scrollWidth)) <= viewport.width, `sideways scroll: ${what}`);
+  await fits('page');
   assert.match(await text('#verdict'), /^2 of 5/);
 
   // Fix, then undo. The letter keeps describing the original timing.
   await p.click('#fix');
-  assert.equal(await val('walk'), 16);
+  assert.equal(await walk(), 16);
   assert.match(await text('#verdict'), /^Everyone/);
   assert.match(await p.inputValue('#letter-text'), /WALK shows for 7 seconds/);
   await p.click('#fix');
-  assert.equal(await val('walk'), 7);
+  assert.equal(await walk(), 7);
 
-  // Drag both grips, the step-off marker and the curb.
-  await drag('#grip-walk', 40); assert.ok((await val('walk')) > 7);
-  await drag('#grip-flash', -30); assert.ok((await val('flash')) < 18);
-  const off = await p.getAttribute('#grip-off', 'aria-valuenow');
-  await drag('#grip-off', 15); assert.notEqual(await p.getAttribute('#grip-off', 'aria-valuenow'), off);
-  await drag('#curb', -60); assert.ok((await val('width')) < 72);
-  await p.focus('#curb'); await p.keyboard.press('ArrowRight');
-
-  // Steppers and typed values, including junk.
-  const w = await val('width');
-  await p.click('[aria-label="More road width"]'); assert.equal(await val('width'), w + 1);
-  await p.fill('#in-walk', '999'); await p.press('#in-walk', 'Enter'); assert.equal(await val('walk'), 60);
-  await p.fill('#in-walk', ''); await p.press('#in-walk', 'Tab'); assert.equal(await val('walk'), 60);
-  await p.goto('about:blank');
-  await p.goto(`${url}#ft=72&walk=7&flash=18&solid=3&off=2`);
-  await p.check('#island');
-  assert.match(await text('#verdict'), /wait on the island/);
-  await p.uncheck('#island');
-
-  // Transport.
+  // The signal bar and the road.
+  await drag('#grip-walk', 30); assert.ok((await walk()) > 7);
+  await drag('#grip-flash', -30); assert.ok((await now('flash')) < 18);
+  await drag('#grip-solid', 20); assert.ok((await now('solid')) > 3);
+  await p.focus('#grip-walk'); const w0 = await walk(); await p.keyboard.press('ArrowRight'); assert.equal(await walk(), w0 + 0.5);
+  await p.fill('#width', '90'); assert.equal(await text('#width-out'), '90 ft');
   await p.click('#play'); assert.equal(await p.getAttribute('#play', 'aria-label'), 'Play');
-  const t0 = await text('#now'); await p.waitForTimeout(200); assert.equal(await text('#now'), t0);
-  await p.locator('#bar').click({ position: { x: 150, y: 12 } }); await p.waitForTimeout(60); assert.notEqual(await text('#now'), t0);
-  await p.click('#rate'); assert.equal(await text('#rate'), 'Speed: real');
-  await p.click('#play');
+  const at = () => p.evaluate(() => document.querySelector('#playhead').style.left);
+  const a0 = await at(); await p.waitForTimeout(250); assert.equal(await at(), a0, 'paused');
+  const bb = await p.locator('#bar').boundingBox(); await p.mouse.click(bb.x + bb.width - 12, bb.y + 20); await p.waitForTimeout(250); assert.notEqual(await at(), a0);
 
-  // Pace: 5 ft in about 2 s.
-  await p.fill('#pace-ft', '5'); await p.click('#pace-btn'); await p.waitForTimeout(1900); await p.click('#pace-btn');
-  assert.match(await text('#pace-out'), /on the crosswalk now/);
-  assert.equal(await p.locator('#people li').count(), 6);
-  await p.click('#pace-clear'); assert.equal(await p.locator('#people li').count(), 5);
+  // Cross a short road in first person: fail it, take the extra seconds, then make it.
+  await p.goto('about:blank');
+  await p.goto(`${url}#ft=24&walk=3&flash=3&solid=1&off=2`);
+  await p.click('#cross');
+  await p.waitForFunction(() => !document.querySelector('#stride').disabled);
+  await p.click('#stride'); assert.equal(await text('#stride'), 'Stop');
+  await p.mouse.move(200, 250); await p.mouse.down(); await p.mouse.move(120, 260, { steps: 3 }); await p.mouse.up();
+  await p.click('#sound'); assert.equal(await text('#sound'), 'Sound on');
+  await p.click('#stride'); assert.equal(await text('#stride'), 'Keep walking');
+  await p.waitForSelector('#result:not([hidden])', { timeout: 60000 });
+  assert.match(await text('#result-h'), /cars have a green/);
+  assert.match(await text('#again'), /more second/);
+  await fits('result');
+  await p.click('#again');
+  await p.waitForFunction(() => !document.querySelector('#stride').disabled);
+  await p.click('#stride');
+  await p.waitForSelector('#result:not([hidden])', { timeout: 60000 });
+  assert.match(await text('#result-h'), /^Across/);
+  await p.click('#back'); assert.equal(await p.isVisible('#dock'), true);
+  await p.click('#cast button:nth-child(2)'); await p.click('#leave');
+  await p.click('#cast button:nth-child(1)'); await p.keyboard.press('Escape'); assert.equal(await p.isVisible('#hud'), false);
+
+  // Time a person: 5 ft in about 2 s.
+  await p.click('#add-person'); await p.fill('#pace-ft', '5'); await p.click('#pace-btn'); await p.waitForTimeout(1900); await p.click('#pace-btn');
+  assert.equal(await p.locator('#cast button').count(), 7);
+  await p.click('#add-person'); assert.equal(await p.locator('#cast button').count(), 6);
 
   // Letter and link.
   await p.fill('#place', 'Oak at 1st');
@@ -99,7 +105,7 @@ async function run(name, viewport, mobile) {
   await p.waitForFunction(() => /Use these/.test(document.querySelector('#v-go').textContent), null, { timeout: 60000 });
   assert.match(await text('#v-msg'), /WALK 6 s, flashing hand 13 s/);
   await p.click('#v-go'); await p.click('#c-go');
-  assert.equal(await val('flash'), 13);
+  assert.equal(await now('flash'), 13);
 
   // A file that is not a video, and closing partway through a read.
   await p.click('#open-clock');
@@ -112,6 +118,9 @@ async function run(name, viewport, mobile) {
   console.log('ok', name);
   await ctx.close();
 }
-const results = await Promise.allSettled([run('desktop', { width: 1440, height: 900 }, false), run('phone', { width: 390, height: 844 }, true)]);
+const sizes = { desktop: [{ width: 1440, height: 900 }, false], phone: [{ width: 390, height: 844 }, true] };
+const only = process.argv[3];
+try {
+  for (const [name, [size, mobile]] of Object.entries(sizes)) if (!only || only === name) await run(name, size, mobile);
+} catch (e) { console.error(e); process.exitCode = 1; }
 await browser.close();
-for (const r of results) if (r.status === 'rejected') { console.error(r.reason); process.exitCode = 1; }
