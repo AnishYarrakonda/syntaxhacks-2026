@@ -1,30 +1,36 @@
 # Demo script and brief
 
-Target 1:50. The limit is 3:00. Record at 1440 x 900 or larger, browser zoom 100%. Reload the page right before you start.
+Target 1:55. The limit is 3:00. Record the browser tab with its sound on, at 1440 x 900 or larger. Reload right before you start.
 
 | Time | Do this | Say this |
 |---|---|---|
-| 0:00 | Page open. Let it play. | This is a six-lane crosswalk. The signal passes the national timing guidance. Watch what happens when cars get a green. |
-| 0:12 | Wait for the orange circles. | Two of the five people are still in the road. The person with the walker has 18 feet to go. |
-| 0:22 | Press the pause button. Drag the blue line back and forth over "Cars go". | These are average walking speeds from the Federal Highway Administration. Signals are usually timed for 3.5 feet a second. A person with a walker averages about 2. |
-| 0:36 | Drag the 72 ft tag at the right curb left, then back to 72. | It's all live. Narrow the road and more people make it. Widen it and fewer do. |
-| 0:46 | Press "Add 9 s for everyone". | And this finds the fewest extra seconds that get everybody across. Here, nine. |
-| 0:58 | Press "Clock a real crosswalk", then "Try a sample video". | To check a real crosswalk, you tap along with the signal, or give it a phone video. This clip is computer-made, with camera shake and grain added. |
-| 1:08 | Press "Read the signal". Let the chart fill in. | It reads the clip right here in the browser. White is the walk sign. Orange is the hand, and you can see it start to blink. No video gets uploaded. |
-| 1:20 | Press "Use these times", then "See who makes it". | Walk, 6 seconds. Flashing hand, 13. That's exactly how the clip was made. On this road, four of five people get caught. |
-| 1:32 | Scroll down to the checks, then the letter. | Then it checks the timing against the signal manual, and writes a letter to the city's traffic engineer with your numbers in it. |
-| 1:44 | Scroll back to the top. | I'm Anish, and this is Curb to Curb. Go clock the crosswalk near you. |
+| 0:00 | Page open. Press the orange "Cross as the person with a walker" button. | This is a crosswalk. I'm about to cross it as someone who uses a walker. |
+| 0:05 | The walk sign lights. Press "Step off". | Same signal as everyone else. Their speed, in real time. |
+| 0:10 | Keep walking. Say nothing until people have passed you. | Everybody's ahead of me already. |
+| 0:16 | Keep walking. | Signals are usually timed for three and a half feet a second. The average person with a walker does about two. |
+| 0:26 | The countdown nears zero. | The countdown's almost out, and I still have more than a lane to go. |
+| 0:33 | The cars get a green and the view turns. Stop talking for two seconds. | (Let the horn land.) |
+| 0:37 | Result card is up. | This signal passes all three national timing checks. |
+| 0:42 | Press "Back to the street". Drag the white grip between "Walk" and "Flashing hand" left and right. | From above, I can change the signal and see who gets caught. |
+| 0:52 | Press "Undo" if it shows, then "Add 9 s for everyone". Let it play. | Or ask for the fewest extra seconds that get everybody across. Nine. |
+| 1:05 | Press "Clock a real crosswalk", then "Try a sample video". | For a crosswalk near you, tap along with the signal or give it a phone video. This clip is computer-made, with camera shake added. |
+| 1:13 | Press "Read the signal". | It runs in the browser. White is the walk sign, orange is the hand, and there's the blinking. |
+| 1:24 | Press "Use these times", then "See who makes it". | Walk, six seconds. Flashing, thirteen. On this street that catches four out of five people. |
+| 1:36 | Scroll down slowly. | Then it checks the signal manual and writes the letter to your city, with your numbers in it. |
+| 1:48 | Scroll back to the top. | I'm Anish, and this is Curb to Curb. Go cross your street at someone else's speed. |
+
+Step 0:42: after dragging, put the grip back at 7 s, or reload before step 0:52, so the button says 9.
 
 ## One-page brief
 
-**What it does.** Measures a walk signal, simulates five people crossing at published average speeds, shows who is still in the road, and turns the numbers into a letter.
+**What it does.** Puts you in a crosswalk at someone else's walking speed, shows who a signal leaves in the road, finds the fewest seconds that fix it, and turns a real signal's timing into a letter.
 
-**How it works.** A person's position is speed times the seconds since they stepped off. Cars are released at WALK plus flashing hand plus solid hand. Anyone short of the far curb at that moment is counted. The fix is the slowest person's arrival minus the release time, rounded up. The video reader samples 10 frames a second and looks for white, then blinking orange, then steady orange.
+**How it works.** Position is speed times the seconds since stepping off. Cars are released at WALK plus flashing hand plus solid hand. The fix is the slowest person's arrival minus the release time, rounded up. The 3D scene is Three.js with everything generated in code. The video reader samples 10 frames a second and looks for white, then blinking orange, then steady orange.
 
 **Hardest part.** Telling the blinking hand from the countdown digits, which are the same color. Four vertical strips solve it.
 
 **Likely questions**
 
-1. *If the signal meets the standard, is it really a problem?* The standard is mostly guidance built around 3.5 feet per second, and the manual says to consider slower speeds where slower people routinely cross. The 2026 California edition names 2.8. The sample passes the first three checks and misses that one by 4.7 seconds.
-2. *Does the video reader work on real footage?* It has been tested on generated footage with shake, grain and exposure drift, where it gets the exact timing. It hasn't been tested across many real signals. When it can't find a full cycle it says why, and tapping along is the fallback.
-3. *Why not just give everyone more time?* Longer WALK means longer waits for traffic and for people on the other crossings. That's why the app finds the smallest change and the letter also asks about push buttons that add time and median islands.
+1. *If the signal passes, is it really a problem?* The national checks are built around 3.5 and 3 feet per second. The manual says to consider slower speeds where slower people routinely cross, and the 2026 California edition names 2.8. The sample misses that one by 4.7 seconds.
+2. *Does the video reader work on real footage?* It's been tested on generated footage with shake, grain and exposure drift, where it gets the exact timing. It hasn't been tested on real signals yet. When it can't find a full cycle it says why, and tapping along is the fallback.
+3. *Why not give everyone more time?* Longer WALK means longer waits for traffic and for people on the other crossings. So the app finds the smallest change, and the letter also asks about push buttons that add time and median islands.

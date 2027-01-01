@@ -11,7 +11,7 @@ Curb to Curb
 ## 2. Tagline
 
 ```
-Clock a real walk signal, see who is still in the road when cars get a green, and send your city the numbers.
+Cross the street as someone with a walker, at their real speed, against a real signal. Then fix the signal.
 ```
 
 ## 3. Thumbnail
@@ -23,65 +23,71 @@ Clock a real walk signal, see who is still in the road when cars get a green, an
 ```markdown
 ## What it does
 
-Curb to Curb checks whether a crosswalk gives people enough time, and shows you who it leaves behind.
+You cross a street as someone else, at their real walking speed, against a real signal.
 
-You clock a real walk signal by tapping along, or give it a phone video of one full cycle. Five people then cross your road at average walking speeds published by the Federal Highway Administration. When cross traffic gets a green, anyone still in the road is circled with the distance they have left. The result is painted on the asphalt.
+Press "Cross as the person with a walker". The walk sign comes on, and you step off at 2.07 feet per second. Everyone else passes you. The countdown hits zero with a lane still to go, and then the cars beside you get their green.
 
-Drag the signal timing or the far curb and it updates as you move. One button finds the fewest extra seconds that get everyone across. Below the road, it checks your timing against the national signal manual and writes a letter to your city's traffic engineer with your numbers in it.
+That signal passes all three national timing checks.
+
+Then you fix it. From the overview, drag the signal timing and watch who is still in the road. One button finds the fewest extra seconds that get everyone across. For the sample street, it's nine.
+
+To check a crosswalk near you, tap along with its signal or give the app a phone video. You get the same street with your numbers, and a letter to your city's traffic engineer.
 
 ## Who it's for
 
-Anyone who has watched a parent, a neighbor or themselves run out of time in a crosswalk and wanted to do something about it. Asking a city to fix a signal is easier with measurements than with a complaint.
+Anyone who has run out of time in a crosswalk, or watched a parent or neighbor do it, and wants the city to fix it. Measurements are harder to ignore than a complaint.
 
 ## The problem
 
-Walk signals are usually timed for someone moving at 3.5 feet per second. The average cane user moves at 2.62. The average person with a walker moves at 2.07. The sample crossing in the app passes all three national checks, and two of the five people still don't make it. Nine more seconds gets them both across.
+Walk signals are usually timed for 3.5 feet per second. The Federal Highway Administration lists the average cane user at 2.62 and the average person with a walker at 2.07.
 
 ## How to try it
 
-1. Open the live link. The sample crossing is already running.
-2. Drag a white grip on the timeline, or drag the far curb.
-3. Press "Clock a real crosswalk", then "Try a sample video", then "Read the signal".
-4. Scroll down for the manual's checks and the letter.
+1. Open the live link and press the orange button. Turn your sound on.
+2. Press "Step off" when the walk sign lights. Drag to look around.
+3. Back on the street, press "Add 9 s for everyone".
+4. Press "Clock a real crosswalk", then "Try a sample video".
 
-There is no account, and your video never leaves your device.
+No account. Your video never leaves your device.
 
 ## How it was built
 
-It's a static TypeScript site with no framework and no server. The road, cars, people and signal are drawn on a canvas, and every frame is calculated from the time on the clock, so you can scrub backward and forward.
+It's a static TypeScript site. The street is drawn with Three.js, to scale, with one unit per foot. There are no downloaded models or image files. The people, cars, buildings, road paint and sound are all generated in code.
+
+Every person's position is calculated from the signal clock, so the overview can run forward and backward, and first person and the overview always agree.
 
 The video reader doesn't use a trained model. It steps through the clip 10 times a second, scores the boxed area for white and orange light, and looks for the rhythm of a walk signal: a long white run, then an orange lamp that blinks and settles.
 
 ## The hardest part
 
-The countdown digits are the same orange as the flashing hand, so total brightness barely shows the blinking. Splitting the box into four vertical strips fixed it, because at least one strip sees the hand without the digits. The flashing can also stop while the hand is lit, which hides the end. The reader uses the moment the countdown goes dark instead.
+The countdown digits are the same orange as the flashing hand, so total brightness barely shows the blinking. Splitting the box into four vertical strips fixed it, because at least one strip sees the hand without the digits. The flashing can also stop while the hand is lit, which hides the end, so the reader uses the moment the countdown goes dark.
 
-On the included test clip, which has camera shake, grain and changing exposure, it recovers the exact timing: WALK 6 seconds, flashing hand 13 seconds.
+On the sample clip, which has camera shake, grain and changing exposure, it recovers the exact timing: WALK 6 seconds, flashing hand 13 seconds.
+
+## What I learned
+
+The first version was a flat diagram with sliders. It explained the problem and nobody would have felt it. Rebuilding it in first person meant cutting half the controls.
 
 ## Limits
 
-The video reader has been tested on generated footage, not on a wide range of real signals. Tapping along always works. The app assumes a steady walking pace. It's a screening tool, not an engineering study.
-
-## What's next
-
-Testing the reader on real footage from many signal types, and a shared map of crossings people have clocked.
+The video reader has only been tested on generated footage. Tapping along always works. The app assumes a steady walking pace. It's a screening tool, not an engineering study.
 
 ## AI use and outside work
 
-I built this with Claude Code (Claude Opus 5.6). I set the goal and the rules. Claude researched and proposed the idea and wrote the code, the tests, the drawings, the sample clip and the first draft of this text.
+I built this with Claude Code (Claude Opus 5.6). I set the goal, the rules and the quality bar, and sent the first version back. Claude researched and proposed the idea and wrote the code, tests, graphics, sample clip and the first draft of this text.
 
 Not made by me or for this project:
-- Overpass typefaces, used for all text (SIL Open Font License)
+- Three.js, which draws the 3D scene (MIT License)
+- Overpass typefaces (SIL Open Font License)
 - Vite, TypeScript, Vitest, Playwright and FFmpeg, used to build and test it
 - Walking speeds from the Federal Highway Administration
 - Timing guidance from MUTCD Section 4I.06, 2026 California edition
-- Walking speeds of older adults from a 2012 University College London study
 ```
 
 ## 5. Built With
 
 ```
-typescript, vite, canvas, html5, css3, vitest, playwright, vercel
+typescript, three.js, webgl, web-audio, vite, html5, css3, vitest, playwright, vercel
 ```
 
 ## 6. Try It Out links
@@ -93,11 +99,11 @@ https://github.com/AnishYarrakonda/syntaxhacks-2026
 
 ## 7. Image gallery, in upload order
 
-1. `docs/images/1-still-in-the-road.png`
-2. `docs/images/2-reading-a-signal-from-video.png`
-3. `docs/images/3-nine-more-seconds.png`
-4. `docs/images/4-manual-checks.png`
-5. `docs/images/5-letter-to-the-city.png`
+1. `docs/images/1-caught-by-the-green.png`
+2. `docs/images/2-crossing-with-a-walker.png`
+3. `docs/images/3-two-still-in-the-road.png`
+4. `docs/images/4-reading-a-signal-from-video.png`
+5. `docs/images/5-checks-and-letter.png`
 
 ## 8. Video
 
@@ -106,13 +112,13 @@ Link: paste after upload. Visibility: Unlisted, unless the form asks for Public.
 Title:
 
 ```
-Curb to Curb: does your crosswalk give people enough time?
+Curb to Curb: cross the street at someone else's speed
 ```
 
 Description:
 
 ```
-Clock a real walk signal, see who is still in the road when cars get a green, and send your city the numbers. Built by Anish Yarrakonda for Syntax Hacks 2026. Walking speeds: Federal Highway Administration. The signal video shown in the demo is computer-made.
+Cross the street as someone with a walker, at their real speed, against a real signal. Then fix the signal. Built by Anish Yarrakonda for Syntax Hacks 2026. Walking speeds: Federal Highway Administration. The signal video shown in the demo is computer-made.
 ```
 
 ## 9. Additional info
@@ -120,5 +126,5 @@ Clock a real walk signal, see who is still in the road when cars get a green, an
 AI disclosure, if there is a separate box:
 
 ```
-Built with Claude Code (Claude Opus 5.6). I set the goal and rules. Claude proposed the idea and wrote the code, tests, drawings, sample clip and draft text. The app itself contains no AI model: the video reader is color and timing analysis, and the letter is a template.
+Built with Claude Code (Claude Opus 5.6). I set the goal, rules and quality bar. Claude proposed the idea and wrote the code, tests, graphics, sample clip and draft text. The app itself contains no AI model: the video reader is color and timing analysis, and the letter is a template.
 ```
