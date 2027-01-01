@@ -1,6 +1,6 @@
 # Demo script and brief
 
-Target 1:55. The limit is 3:00. Record the browser tab with its sound on, at 1440 x 900 or larger. Reload right before you start.
+Target 1:45. The limit is 3:00. Record the browser tab with its sound on, at 1440 x 900 or larger. Reload right before you start.
 
 | Time | Do this | Say this |
 |---|---|---|
@@ -10,14 +10,14 @@ Target 1:55. The limit is 3:00. Record the browser tab with its sound on, at 144
 | 0:16 | Keep walking. | Signals are usually timed for three and a half feet a second. The average person with a walker does about two. |
 | 0:26 | The countdown nears zero. | The countdown's almost out, and I still have more than a lane to go. |
 | 0:33 | The light turns green. You stop and turn to face a driver. Stop talking for three seconds. | (Let the horn land.) |
-| 0:38 | Result card is up. | This signal passes all three national timing checks. |
+| 0:38 | Result card is up. | And this signal passes all three national timing checks. |
 | 0:43 | Press "Back to the street". Drag the white grip between "Walk" and "Flashing hand" left and right. | From above, I can change the signal and see who gets caught. |
 | 0:52 | Press "Undo" if it shows, then "Add 9 s for everyone". Let it play. | Or ask for the fewest extra seconds that get everybody across. Nine. |
-| 1:05 | Press "Clock a real crosswalk", then "Try a sample video". | For a crosswalk near you, tap along with the signal or give it a phone video. This clip is computer-made, with camera shake added. |
-| 1:13 | Press "Read the signal". | It runs in the browser. White is the walk sign, orange is the hand, and there's the blinking. |
-| 1:24 | Press "Use these times", then "See who makes it". | Six seconds of walk, thirteen flashing. On this street that catches four out of five people. |
-| 1:36 | Scroll down slowly. | Then it checks the signal manual and writes the letter to your city, with your numbers in it. |
-| 1:48 | Scroll back to the top. | I'm Anish, and this is Curb to Curb. Go cross your street at someone else's speed. |
+| 1:02 | Press "Clock a real crosswalk", then "Try a sample video". | For a crosswalk near you, tap along with the signal or give it a phone video. This clip is computer-made, with camera shake added. |
+| 1:11 | Press "Read the signal". It takes a few seconds. | White is the walk sign. Orange is the hand, and there's the blinking. |
+| 1:18 | Press "Use these times", then "See who makes it". | Six seconds of walk, thirteen flashing. On this street that catches four out of five people. |
+| 1:28 | Scroll down slowly. | Then it checks the signal manual and writes the letter to your city, with your numbers in it. |
+| 1:38 | Scroll back to the top. | I'm Anish, and this is Curb to Curb. Go cross your street at someone else's speed. |
 
 Step 0:43: after dragging, put the grip back at 7 s, or reload before step 0:52, so the button says 9.
 

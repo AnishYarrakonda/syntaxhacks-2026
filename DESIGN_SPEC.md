@@ -2,11 +2,11 @@
 
 ## Why the first version wasn't enough
 
-It was a flat diagram with 15 controls around it. It explained the problem. It didn't make anyone feel it, and a judge could close the tab after one loop.
+It was a flat diagram with 15 controls around it. It explained the problem. It didn't make anyone feel it.
 
 ## Core mechanic
 
-Cross the street as someone else, in first person, at their real walking speed, against the real signal. One click from load: **Cross as the person with a walker**. Faster people pass you, the countdown runs out ahead of you, and the cars get their green while you are still in the lane. Then add the seconds and cross again.
+Cross the street as someone else, in first person, at their real walking speed, before the light changes. One click from load: **Cross as the person with a walker**. Faster people pass you, the countdown runs out ahead of you, and the cars get their green while you are still in the lane. Then add the seconds and cross again.
 
 ## Supporting pieces
 

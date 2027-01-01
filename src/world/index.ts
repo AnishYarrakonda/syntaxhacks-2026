@@ -262,6 +262,13 @@ export class World {
     return f;
   }
 
+  /** The turn of the head that puts the driver nearest you in view, `aside` radians off center. */
+  facing(c: Crossing, feet: number, aside: number): number {
+    const lane = lanesFor(c.width).find((l) => feet < l.to) ?? lanesFor(c.width).at(-1)!;
+    const across = (lane.from + lane.to) / 2 + (lane.near ? 1.25 : -1.25) - feet;
+    return (lane.near ? -1 : 1) * (Math.atan2(STOP + 7, across) - aside);
+  }
+
   private ring(id: string): Mesh {
     let r = this.rings.get(id);
     if (!r) {
@@ -295,6 +302,7 @@ export class World {
     }
     if (c.width !== this.width) this.setWidth(c.width);
 
+    this.verdict.visible = !walk;
     const caught = people.filter((p) => judge(c, p.speed).outcome === 'stranded').length;
     const words = caught ? `${caught} STILL|IN ROAD` : 'EVERYONE|ACROSS';
     if (words !== this.words) {

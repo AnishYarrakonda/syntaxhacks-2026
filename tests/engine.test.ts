@@ -28,7 +28,9 @@ describe('crossing model', () => {
 describe('share links', () => {
   it('round trips', () => {
     const c = { ...SAMPLE, walk: 7.5 };
-    expect(fromHash('#' + toHash(c, 'Oak & 1st', 2.35))).toEqual({ crossing: c, name: 'Oak & 1st', you: 2.35 });
+    expect(fromHash('#' + toHash(c, 'Oak & 1st', 2.35))).toEqual({ crossing: c, name: 'Oak & 1st', you: 2.35, before: null });
+    const fixed = { ...c, walk: c.walk + 9 };
+    expect(fromHash('#' + toHash(fixed, '', null, c))).toMatchObject({ crossing: fixed, before: c });
   });
   it('rejects junk and clamps extremes', () => {
     expect(fromHash('#hello')).toBeNull();

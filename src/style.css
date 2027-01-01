@@ -48,8 +48,10 @@ h1 { font-size: 38px; line-height: 1; font-weight: 800; color: #fff; }
 .flat #tags p { color: #fff; padding: 110px 24px; max-width: 520px; }
 .hud, .result { position: absolute; left: 24px; bottom: 24px; max-width: min(680px, calc(100% - 48px)); display: grid; gap: 14px; justify-items: start; }
 #to-go { color: #fff; font-size: 54px; line-height: 1; font-weight: 800; font-variant-numeric: tabular-nums; background: rgb(22 24 26 / .72); padding: 15px 18px 6px; border-radius: 4px; }
-.result { background: var(--surface); border: 1px solid var(--ink); border-radius: 4px; padding: 24px 26px 26px; gap: 20px; }
+.result { max-width: min(590px, calc(100% - 48px)); background: var(--surface); border: 1px solid var(--ink); border-radius: 4px; padding: 24px 26px 26px; gap: 20px; }
 .result h2 { font-size: 34px; line-height: 1.1; font-weight: 800; text-wrap: balance; }
+.result p { font-size: 18px; margin-top: -10px; }
+.result p:empty { display: none; }
 .result.bad h2 { color: var(--error); }
 
 /* People and signal */
@@ -145,7 +147,7 @@ dialog p { margin-bottom: 16px; text-wrap: pretty; }
   #cross { left: 16px; right: 16px; bottom: 16px; font-size: 18px; }
   .hud, .result { left: 16px; right: 16px; bottom: 16px; max-width: none; }
   #to-go { font-size: 42px; }
-  .result { padding: 20px 18px; }
+  .result { padding: 20px 18px; max-width: none; }
   .result h2 { font-size: 27px; }
   .cast button { flex: none; padding: 11px 16px 7px; }
   .signal { padding: 10px 16px 0; gap: 12px; }

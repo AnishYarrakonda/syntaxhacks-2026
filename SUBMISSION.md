@@ -11,7 +11,7 @@ Curb to Curb
 ## 2. Tagline
 
 ```
-Cross the street as someone with a walker, at their real speed, against a real signal. Then fix the signal.
+Cross the street as someone with a walker, at their real speed, before the light changes. Then fix the light.
 ```
 
 ## 3. Thumbnail
@@ -23,7 +23,7 @@ Cross the street as someone with a walker, at their real speed, against a real s
 ```markdown
 ## What it does
 
-You cross a street as someone else, at their real walking speed, against a real signal.
+You cross a street as someone else, at their real walking speed, before the light changes.
 
 Press "Cross as the person with a walker". The walk sign comes on, and you step off at 2.07 feet per second. Everyone else passes you. The countdown hits zero with more than a lane still to go. Then the light turns green, and you are looking at a driver.
 
@@ -103,7 +103,7 @@ https://github.com/AnishYarrakonda/syntaxhacks-2026
 2. `docs/images/2-crossing-with-a-walker.png`
 3. `docs/images/3-two-still-in-the-road.png`
 4. `docs/images/4-reading-a-signal-from-video.png`
-5. `docs/images/5-checks-and-letter.png`
+5. `docs/images/5-letter-to-the-city.png`
 
 ## 8. Video
 
@@ -118,7 +118,7 @@ Curb to Curb: cross the street at someone else's speed
 Description:
 
 ```
-Cross the street as someone with a walker, at their real speed, against a real signal. Then fix the signal. Built by Anish Yarrakonda for Syntax Hacks 2026. Walking speeds: Federal Highway Administration. The signal video shown in the demo is computer-made.
+Cross the street as someone with a walker, at their real speed, before the light changes. Then fix the light. Built by Anish Yarrakonda for Syntax Hacks 2026. Walking speeds: Federal Highway Administration. The signal video shown in the demo is computer-made.
 ```
 
 ## 9. Additional info

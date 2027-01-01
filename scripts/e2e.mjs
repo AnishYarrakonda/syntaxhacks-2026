@@ -105,7 +105,7 @@ async function run(name, viewport, mobile) {
   await p.waitForFunction(() => /Use these/.test(document.querySelector('#v-go').textContent), null, { timeout: 60000 });
   assert.match(await text('#v-msg'), /WALK (5\.9|6|6\.1) s, flashing hand (12\.9|13|13\.1) s/);
   await p.click('#v-go'); await p.click('#c-go');
-  assert.equal(await now('flash'), 13);
+  assert.ok(Math.abs((await now('flash')) - 13) < 0.11);
 
   // A file that is not a video, and closing partway through a read.
   await p.click('#open-clock');

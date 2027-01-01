@@ -44,7 +44,8 @@ const jobs = [
     await p.waitForFunction(() => /Use these/.test(document.querySelector('#v-go').textContent), null, { timeout: 60000 });
     await p.screenshot({ path: `${out}/4-reading-a-signal-from-video.png` });
   },
-  async () => { const p = await open(); await p.locator('#below').evaluate((e) => scrollTo(0, e.offsetTop)); await p.screenshot({ path: `${out}/5-checks-and-letter.png` }); },
+  async () => { const p = await open(); await p.fill('#place', 'Main at 2nd, north side'); await p.evaluate(() => document.activeElement.blur());
+    await p.evaluate(() => scrollTo(0, document.querySelector('#letter-text').getBoundingClientRect().top + scrollY - 28)); await p.waitForTimeout(400); await p.screenshot({ path: `${out}/5-letter-to-the-city.png` }); },
   async () => {
     const p = await open();
     await seek(p, 28.9, 38.8);

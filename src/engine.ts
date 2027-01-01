@@ -125,16 +125,18 @@ export const fmt = (n: number, d = 1) => {
   return s.includes('.') ? s.replace(/\.?0+$/, '') : s;
 };
 
-export function toHash(c: Crossing, name: string, you: number | null): string {
+/** `before` is the signal as it was measured, when `c` has seconds added to it. */
+export function toHash(c: Crossing, name: string, you: number | null, before: Crossing | null = null): string {
   const p = new URLSearchParams({
     ft: fmt(c.width), walk: fmt(c.walk), flash: fmt(c.flash), solid: fmt(c.buffer), off: fmt(c.stepOff),
   });
+  if (before) p.set('was', fmt(before.walk));
   if (you) p.set('you', fmt(you, 2));
   if (name) p.set('at', name);
   return p.toString();
 }
 
-export function fromHash(hash: string): { crossing: Crossing; name: string; you: number | null } | null {
+export function fromHash(hash: string): { crossing: Crossing; name: string; you: number | null; before: Crossing | null } | null {
   const p = new URLSearchParams(hash.replace(/^#/, ''));
   const num = (k: string) => {
     const raw = p.get(k);
@@ -152,5 +154,7 @@ export function fromHash(hash: string): { crossing: Crossing; name: string; you:
   };
   crossing.stepOff = clamp(num('off') ?? 2, [0, crossing.walk]);
   const you = num('you');
-  return { crossing, name: (p.get('at') ?? '').slice(0, 80), you: you === null ? null : clamp(you, LIMITS.speed) };
+  const was = num('was');
+  const before = was !== null && was >= Math.max(LIMITS.walk[0], crossing.stepOff) && was < crossing.walk ? { ...crossing, walk: was } : null;
+  return { crossing, before, name: (p.get('at') ?? '').slice(0, 80), you: you === null ? null : clamp(you, LIMITS.speed) };
 }

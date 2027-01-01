@@ -12,7 +12,6 @@ import { openPace } from './pace';
 import { horn, isMuted, setEngine, setMuted, startSound, step, stopSound, tick } from './sound';
 import { LURCH, World, type Walk } from './world';
 import { LOOKS } from './world/figures';
-import { lanesFor } from './world/textures';
 
 const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
 const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -26,12 +25,12 @@ const state = {
   time: 0,
   playing: !calm,
   hold: 0,
-  beforeFix: null as Crossing | null,
+  beforeFix: shared?.before ?? null as Crossing | null,
   letterEdited: false,
 };
 
 /** One crossing in first person. Time runs at real speed and starts just before WALK. */
-interface Run extends Walk { turn: number | null; steered: boolean; stepped: boolean; caught: boolean; finished: boolean; honked: boolean; lastStep: number }
+interface Run extends Walk { turn: number | null; steered: boolean; stepped: boolean; steppedAt: number; caught: boolean; finished: boolean; honked: boolean; lastStep: number }
 let run: Run | null = null;
 const LEAD_IN = -2.4;
 
@@ -77,7 +76,7 @@ function syncHash() {
   clearTimeout(hashTimer);
   hashTimer = window.setTimeout(() => {
     const bare = state.source === 'sample' && !state.beforeFix && Object.entries(SAMPLE).every(([k, v]) => state.crossing[k as keyof Crossing] === v);
-    history.replaceState(null, '', bare ? location.pathname + location.search : '#' + toHash(state.crossing, state.name, state.you));
+    history.replaceState(null, '', bare ? location.pathname + location.search : '#' + toHash(state.crossing, state.name, state.you, state.beforeFix));
   }, 300);
 }
 
@@ -170,7 +169,7 @@ function renderLetter() {
 function startRun(p: Person) {
   startSound();
   scrollTo({ top: 0 });
-  run = { person: p, feet: 0, moving: false, yaw: 0, pitch: 0, turn: null, steered: false, stepped: false, caught: false, finished: false, honked: false, lastStep: 0 };
+  run = { person: p, feet: 0, moving: false, yaw: 0, pitch: 0, turn: null, steered: false, stepped: false, steppedAt: 0, caught: false, finished: false, honked: false, lastStep: 0 };
   state.time = LEAD_IN;
   document.body.classList.add('walking');
   $('hud').hidden = false;
@@ -190,6 +189,7 @@ function endRun() {
 
 function toggleStride() {
   if (!run || run.caught || run.finished || state.time < 0) return;
+  if (!run.stepped) run.steppedAt = state.time;
   run.stepped = true;
   run.moving = !run.moving;
   syncHud();
@@ -221,6 +221,11 @@ function finish(made: boolean) {
   $('result').classList.toggle('bad', !made);
   $('result-h').textContent = made ? `Across, with ${fmt(Math.max(0, spare))} s to spare`
     : run.feet > 0 ? `The cars have a green. You are ${feet(left)} ft from the curb.` : 'The cars have a green. You never left the curb.';
+  const passes = checks(c).slice(0, 3).every((k) => k.pass);
+  const late = run.steppedAt - c.stepOff;
+  $('result-why').textContent = made || !run.feet ? ''
+    : !needed && late > 0.2 ? `You stepped off ${fmt(run.steppedAt)} s into the walk sign. This timing allows ${fmt(c.stepOff)}.`
+      : passes ? 'This signal passes all 3 national timing checks.' : '';
   const again = $('again');
   again.textContent = made ? 'Cross again' : add ? `Cross again with ${add} more seconds` : 'Cross again';
   again.onclick = () => {
@@ -257,7 +262,7 @@ function advanceRun(r: Run, dt: number) {
       r.moving = r.steered = false;
       r.feet = Math.max(0, r.feet - r.person.speed * (r.feet > 0 ? state.time - end : 0));
       setEngine(1.6);
-      if (r.feet > 0) r.turn = (r.feet < lanesFor(c.width).find((l) => !l.near)!.from ? -1 : 1) * (innerWidth > innerHeight ? 1.2 : 1.66);
+      if (r.feet > 0) r.turn = world?.facing(c, r.feet, innerWidth > innerHeight ? 0.38 : 0.02) ?? 0;
     }
     if (r.feet > 0 && !r.honked && state.time > end + LURCH) { r.honked = true; horn(); }
     if (state.time > end + 2.6) finish(false);
@@ -356,6 +361,10 @@ function frame(now: number) {
 
 const tagEls = new Map<string, HTMLElement>();
 function drawTags(tags: { id: string; text: string; x: number; y: number }[]) {
+  // Lift a label that would cover the one in front of it.
+  tags.sort((a, b) => b.y - a.y).forEach((t, i) => {
+    for (const o of tags.slice(0, i)) if (Math.abs(o.x - t.x) < 96 && t.y > o.y - 32) t.y = o.y - 32;
+  });
   for (const t of tags) {
     let el = tagEls.get(t.id);
     if (!el) { el = document.createElement('span'); tagEls.set(t.id, el); $('tags').append(el); }
@@ -456,7 +465,7 @@ async function copy(text: string, done: string) {
 }
 $('copy-letter').onclick = () => copy($<HTMLTextAreaElement>('letter-text').value, 'Letter copied.');
 $('copy-link').onclick = () =>
-  copy(`${location.origin}${location.pathname}#${toHash(state.crossing, state.name, state.you)}`, 'Link copied. It opens with these numbers.');
+  copy(`${location.origin}${location.pathname}#${toHash(state.crossing, state.name, state.you, state.beforeFix)}`, 'Link copied. It opens with these numbers.');
 
 $('open-clock').onclick = () => openClock($<HTMLDialogElement>('clock'), state.crossing, (m) => {
   state.name = m.name;
@@ -472,7 +481,8 @@ $('open-clock').onclick = () => openClock($<HTMLDialogElement>('clock'), state.c
 addEventListener('hashchange', () => {
   const next = fromHash(location.hash);
   if (!next) return;
-  Object.assign(state, next, { source: 'link', beforeFix: null, letterEdited: false });
+  const { before, ...rest } = next;
+  Object.assign(state, rest, { source: 'link', beforeFix: before, letterEdited: false });
   $<HTMLInputElement>('place').value = state.name;
   render();
   restart();

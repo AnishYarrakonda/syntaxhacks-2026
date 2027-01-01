@@ -2,7 +2,7 @@
 
 **Live: https://curb-to-curb.vercel.app**
 
-Cross the street as someone with a walker, at their real speed, against a real signal. Then fix the signal.
+Cross the street as someone with a walker, at their real speed, before the light changes. Then fix the light.
 
 ![A car with a green light, and you still in the lane](docs/images/1-caught-by-the-green.png)
 
@@ -62,7 +62,7 @@ On the included clip, which has camera shake, grain and exposure drift, it recov
 
 ## AI tools used
 
-Claude was used in coding the app. The app itself contains no AI model.
+Claude wrote the code, tests, graphics and sample clip, and proposed the idea. The app itself contains no AI model.
 
 ## Credits
 
