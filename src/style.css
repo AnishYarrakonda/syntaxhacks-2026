@@ -21,6 +21,7 @@ button { cursor: pointer; }
 button:disabled { cursor: default; }
 :focus-visible { outline: 3px solid #0b62d6; outline-offset: 3px; }
 h1, h2, h3, p, ul { margin: 0; padding: 0; }
+[hidden] { display: none !important; }
 .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 
 /* The road */
@@ -79,6 +80,7 @@ h1, h2, h3, p, ul { margin: 0; padding: 0; }
 #grip-flash { left: var(--flash); }
 .off { position: absolute; left: var(--off); bottom: -3px; width: 36px; margin-left: -18px; height: 26px; border: 0; background: none; padding: 0; cursor: ew-resize; touch-action: none; z-index: 3; }
 .off::before { content: ''; position: absolute; left: 11px; bottom: 2px; border: 7px solid transparent; border-top-width: 0; border-bottom: 11px solid #0b62d6; }
+.off em { font-style: normal; }
 .off span { position: absolute; left: 27px; bottom: 2px; font-size: 12px; font-weight: 700; color: #0b4ea8; line-height: 1; white-space: nowrap; pointer-events: none; }
 .head { position: absolute; top: -8px; bottom: -8px; width: 3px; margin-left: -1.5px; background: #54b8ff; pointer-events: none; z-index: 4; }
 
@@ -151,7 +153,9 @@ footer { padding: 22px 28px 30px; text-align: center; font-size: 15px; color: #4
   .transport .plain { margin-left: auto; padding: 10px 0; }
   .rail { margin-right: 4px; }
   .seg { padding-left: 6px; font-size: 13px; }
-  .seg.solid b { display: none; }
+  .seg.solid b, .off em { display: none; }
+  .off em { font-style: normal; }
+.off span { left: 25px; font-size: 11px; }
   .steppers { display: grid; grid-template-columns: 1fr 1fr; width: 100%; gap: 8px 12px; }
   .stepper div { justify-content: space-between; }
   .controls { gap: 8px 14px; }
@@ -186,7 +190,6 @@ dialog p { margin-bottom: 16px; text-wrap: pretty; }
 .film { display: flex; justify-content: center; background: var(--housing); border-radius: 6px; overflow: hidden; margin-bottom: 8px; }
 #v-canvas { max-width: 100%; max-height: 46vh; touch-action: none; cursor: crosshair; display: block; }
 #v-strip { width: 100%; height: 74px; border-radius: 6px; display: block; margin-bottom: 8px; }
-#v-strip[hidden] { display: none; }
 #v-msg { min-height: 1.5em; margin-bottom: 10px; }
 .fields { display: flex; flex-wrap: wrap; gap: 14px; margin-bottom: 14px; }
 .fields label, .wide { display: grid; gap: 3px; font-weight: 650; font-size: 15px; }

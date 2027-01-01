@@ -117,7 +117,8 @@ export class Scene {
     const sx = Math.min(g.right - sw * 0.55, g.w - sw - 12);
     const sy = Math.max(10, g.bandTop * 0.16);
     ctx.fillStyle = '#4e5356';
-    ctx.fillRect(sx + sw * 0.47, sy + sw * 0.4, sw * 0.06, g.bandTop - sy - sw * 0.34);
+    const pole = Math.max(sx + sw * 0.47, g.right + Math.max(7, g.ppf));
+    ctx.fillRect(pole, sy + sw * 0.4, sw * 0.06, g.bandTop - sy - sw * 0.34);
     drawSignal(ctx, sx, sy, sw, c, time);
   }
 

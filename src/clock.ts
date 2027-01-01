@@ -205,7 +205,7 @@ export function openClock(dialog: HTMLDialogElement, current: Crossing, done: (m
       go.textContent = 'Use these times';
       go.disabled = false;
       canvas.onpointerdown = null;
-      go.onclick = () => confirm({ walk, flash, buffer: 3, source: sample ? 'edited' : 'video', guessed: true, sample });
+      go.onclick = () => confirm({ walk, flash, buffer: 3, source: sample ? 'sample' : 'video', guessed: true, sample });
     };
   }
 

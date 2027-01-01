@@ -12,7 +12,7 @@ const list = (items: string[]) =>
   items.length < 2 ? items.join('') : `${items.slice(0, -1).join(', ')} and ${items[items.length - 1]}`;
 
 export function writeLetter(c: Crossing, people: Person[], place: string, source: Source): string {
-  const where = place.trim() || '[intersection and which side]';
+  const where = (source !== 'sample' && place.trim()) || '[intersection and which side]';
   const named = people.filter((p) => p.kind !== 'you');
   const late = named.filter((p) => judge(c, p.speed).outcome !== 'across');
   const failed = checks(c).filter((k) => !k.pass);

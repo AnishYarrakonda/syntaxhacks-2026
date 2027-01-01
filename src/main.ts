@@ -71,7 +71,8 @@ function edit(change: Partial<Crossing>, keepFix = false) {
   next.stepOff = Math.round(clamp(next.stepOff, [0, next.walk]) * 10) / 10;
   state.crossing = next;
   if (!keepFix) state.beforeFix = null;
-  if (state.source === 'sample') state.source = 'edited';
+  const timing = 'walk' in change || 'flash' in change || 'buffer' in change;
+  if (!keepFix && (state.source === 'sample' || timing)) state.source = 'edited';
   render();
 }
 
@@ -138,7 +139,7 @@ function render() {
   const fix = $<HTMLButtonElement>('fix');
   fix.disabled = !state.beforeFix && add === 0;
   fix.textContent = state.beforeFix ? `Undo the extra ${fmt(c.walk - state.beforeFix.walk)} s`
-    : add ? `Add ${add} s so everyone makes it` : 'Everyone makes it';
+    : add ? `Add ${add} s for everyone` : 'Everyone makes it';
 
   $('place-label').textContent = state.name || (state.source === 'sample' ? 'Sample crossing' : 'Your crossing');
   $('verdict').textContent = verdictText();
@@ -165,7 +166,9 @@ function render() {
 
 function renderLetter() {
   const box = $<HTMLTextAreaElement>('letter-text');
-  if (!state.letterEdited) box.value = writeLetter(state.crossing, people(), state.name, state.source);
+  if (!state.letterEdited) box.value = writeLetter(state.beforeFix ?? state.crossing, people(), state.name, state.source);
+  box.style.height = 'auto';
+  box.style.height = `${box.scrollHeight + 4}px`;
   const measured = state.source === 'tapped' || state.source === 'video';
   $('letter-note').textContent = state.letterEdited ? 'You edited this letter, so it no longer follows the numbers above. Clear the box to start over.'
     : state.source === 'sample' ? 'These are sample numbers. Clock a real crosswalk before you send this.'
@@ -287,7 +290,7 @@ $('fix').onclick = () => {
   if (state.beforeFix) {
     const old = state.beforeFix;
     state.beforeFix = null;
-    edit(old);
+    edit(old, true);
   } else {
     state.beforeFix = { ...state.crossing };
     edit({ walk: state.crossing.walk + secondsNeeded(state.crossing, people()) }, true);
@@ -352,11 +355,12 @@ $('copy-link').onclick = () =>
   copy(`${location.origin}${location.pathname}#${toHash(state.crossing, state.name, state.you)}`, 'Link copied. It opens with these numbers.');
 
 $('open-clock').onclick = () => openClock($<HTMLDialogElement>('clock'), state.crossing, (m) => {
-  state.source = m.source;
-  state.name = m.name || state.name;
+  state.name = m.name;
   $<HTMLInputElement>('place').value = state.name;
   state.letterEdited = false;
   edit({ width: m.width, walk: m.walk, flash: m.flash, buffer: m.buffer, island: false });
+  state.source = m.source;
+  render();
   restart();
   scrollTo({ top: 0 });
 });
