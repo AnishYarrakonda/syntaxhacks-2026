@@ -1,5 +1,5 @@
 import {
-  ACESFilmicToneMapping, BackSide, BoxGeometry, CanvasTexture, CylinderGeometry, DirectionalLight, DoubleSide, Fog, Group,
+  ACESFilmicToneMapping, BackSide, BoxGeometry, CanvasTexture, CircleGeometry, CylinderGeometry, DirectionalLight, DoubleSide, Fog, Group,
   HemisphereLight, IcosahedronGeometry, MathUtils, Mesh, MeshBasicMaterial, MeshStandardMaterial, PCFShadowMap, PerspectiveCamera,
   PlaneGeometry, PMREMGenerator, RingGeometry, Scene, SphereGeometry, Vector3, WebGLRenderer, type Texture,
 } from 'three';
@@ -16,6 +16,8 @@ const CALM = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const PINNED = new URLSearchParams(location.search).get('quality') === 'high';
 const HORIZON = '#e7a77c';
 const CURB = 0.5;
+/** Seconds after the green when the driver facing you lets off the brake. */
+export const LURCH = 1;
 
 export interface Walk { person: Person; feet: number; moving: boolean; yaw: number; pitch: number }
 export interface View { crossing: Crossing; people: Person[]; time: number; walk: Walk | null }
@@ -36,6 +38,9 @@ export class World {
   private readonly rings = new Map<string, Mesh>();
   private readonly led: { ctx: CanvasRenderingContext2D; map: CanvasTexture };
   private ledKey = '';
+  private readonly facades: { repaint: () => void; map: CanvasTexture; lit: CanvasTexture }[] = [];
+  private readonly redLamp = new MeshBasicMaterial({ toneMapped: false });
+  private readonly greenLamp = new MeshBasicMaterial({ toneMapped: false });
   private width = 0;
   private words = '';
   private look = new Vector3();
@@ -126,12 +131,15 @@ export class World {
     g.add(tactile);
 
     const walls = ['#8c5a45', '#a58f74', '#6f7479', '#9a7b62', '#7b4f43', '#b3a58e'];
+    let shop = seed * 2;
     let z = -430;
     for (let i = 0; z < 430; i++) {
       const bays = 4 + ((i * 7 + seed * 3) % 5);
       const floors = 1 + ((i * 5 + seed * 2) % 4);
       const [w, h] = [bays * 7.5, floors * 11.5 + 16];
-      const f = facade(i * 3 + seed, floors, bays, walls[(i * 2 + seed) % walls.length]);
+      const f = facade(i * 3 + seed, floors, bays, walls[(i * 2 + seed) % walls.length], shop, Math.abs(z + w / 2) < 100);
+      shop += f.shops;
+      this.facades.push(f);
       const front = new MeshStandardMaterial({ map: f.map, emissiveMap: f.lit, emissive: '#ffffff', emissiveIntensity: 1.1, roughness: 0.9 });
       const side = new MeshStandardMaterial({ color: walls[(i * 2 + seed) % walls.length], roughness: 0.95 });
       const b = new Mesh(new BoxGeometry(40, h, w - 0.6), [side, front, side, side, side, side]);
@@ -142,18 +150,45 @@ export class World {
     }
     const metal = new MeshStandardMaterial({ color: '#3d4347', roughness: 0.5, metalness: 0.6 });
     const bark = new MeshStandardMaterial({ color: '#4b3a2c', roughness: 1 });
-    const leaves = new MeshStandardMaterial({ color: seed === 1 ? '#8a7a3c' : '#6f7a42', roughness: 1, flatShading: true });
+    const leaves = (seed === 1 ? ['#8a7a3c', '#9c8a45', '#75692f'] : ['#6f7a42', '#838c4f', '#5c6837']).map((color) => new MeshStandardMaterial({ color, roughness: 1, flatShading: true }));
+    const clump = new IcosahedronGeometry(1, 1);
     const add = (m: Mesh, x: number, y: number, zz: number) => { m.position.set(x, y, zz); m.castShadow = true; g.add(m); return m; };
     // The near side is turned around, so its negative z is the end closest to the overview camera.
     for (const zz of seed === 1 ? [38, 78] : [-78, -38, 38, 78]) {
       add(new Mesh(new CylinderGeometry(0.28, 0.4, 9, 7), bark), 4.2, 4.5, zz);
-      for (const [dx, dy, dz, r] of [[0, 11.5, 0, 4.2], [1.2, 14, 1.4, 3.1], [-0.8, 13, -1.8, 3]]) add(new Mesh(new IcosahedronGeometry(r, 1), leaves), 4.2 + dx, dy, zz + dz);
+      for (let i = 0; i < 17; i++) {
+        // Points spread evenly over an egg, each with its own size and turn.
+        const up = 1 - (2 * i + 1) / 17;
+        const a = i * 2.4 + zz;
+        const out = Math.sqrt(1 - up * up) * 2.7;
+        const leaf = add(new Mesh(clump, leaves[i % 3]), 4.2 + Math.cos(a) * out, 12.6 + up * 3.4, zz + Math.sin(a) * out);
+        leaf.scale.setScalar(1.45 + ((i * 7) % 5) * 0.16);
+        leaf.rotation.set(a, i, 0);
+      }
     }
     for (const zz of seed === 1 ? [58] : [-58, 58]) {
       add(new Mesh(new CylinderGeometry(0.2, 0.32, 25, 8), metal), 2.6, 12.5, zz);
       add(new Mesh(new BoxGeometry(7, 0.25, 0.25), metal), -0.6, 24.9, zz);
       const lamp = add(new Mesh(new BoxGeometry(2.4, 0.25, 0.9), new MeshBasicMaterial({ color: '#ffe2ad', toneMapped: false })), -3.4, 24.7, zz);
       lamp.castShadow = false;
+    }
+    // Traffic signal. Its heads face the drivers on the other side of the crosswalk.
+    add(new Mesh(new CylinderGeometry(0.26, 0.38, 18, 12), metal), 3, 9, 21);
+    const arm = add(new Mesh(new CylinderGeometry(0.14, 0.24, 21, 10), metal), -7.4, 17.4, 21);
+    arm.rotation.z = Math.PI / 2;
+    const shell = new MeshStandardMaterial({ color: '#16181a', roughness: 0.7 });
+    const amber = new MeshBasicMaterial({ color: '#2a2008', toneMapped: false });
+    const lens = new CircleGeometry(0.5, 24);
+    for (const [x, y] of [[2.2, 10.5], [-7.5, 16.2], [-16.5, 16.2]]) {
+      add(new Mesh(new BoxGeometry(1.5, 4.1, 0.9), shell), x, y, 20.4);
+      add(new Mesh(new BoxGeometry(2.3, 4.9, 0.08), shell), x, y, 20.7);
+      [this.redLamp, amber, this.greenLamp].forEach((m, i) => {
+        const l = new Mesh(lens, m);
+        l.rotation.y = Math.PI;
+        l.position.set(x, y + 1.3 - i * 1.3, 19.93);
+        g.add(l);
+        add(new Mesh(new CylinderGeometry(0.56, 0.56, 0.7, 16, 1, true, Math.PI / 2, Math.PI), shell), x, y + 1.3 - i * 1.3, 19.6).rotation.x = Math.PI / 2;
+      });
     }
     // Pedestrian signal, facing people on the other side.
     add(new Mesh(new CylinderGeometry(0.22, 0.26, 12.5, 10), metal), 2.4, 6.25, BAND + 1.2);
@@ -166,7 +201,13 @@ export class World {
     add(new Mesh(new BoxGeometry(1, 0.1, 4.9), hood), 1.25, 11.6, BAND + 1.2);
   }
 
-  invalidateText() { this.words = ''; this.ledKey = ''; }
+  invalidateText() {
+    this.words = this.ledKey = '';
+    for (const f of this.facades) {
+      f.repaint();
+      f.map.needsUpdate = f.lit.needsUpdate = true;
+    }
+  }
 
   private setWidth(width: number) {
     this.width = width;
@@ -300,7 +341,7 @@ export class World {
       ring.visible = late && !me;
       if (late) {
         ring.position.set(x, 0.05, z);
-        if (!walk) tags.push({ id: p.id, text: `${Math.max(1, Math.round(c.width - x))} ft to go`, ...this.project(x, 6.9, z, w, h) });
+        if (!walk) tags.push({ id: p.id, text: `${Math.max(1, Math.round(judge(c, p.speed).shortBy))} ft short`, ...this.project(x, 6.9, z, w, h) });
       }
     });
     for (const [id, r] of this.rings) if (!people.some((p) => p.id === id)) r.visible = false;
@@ -313,6 +354,9 @@ export class World {
 
   private driveCars(c: Crossing, people: Person[], time: number, walk: Walk | null, feetNow: Map<string, number>) {
     const end = release(c);
+    const green = time >= end;
+    this.redLamp.color.set(green ? '#2a0b08' : '#ff3322');
+    this.greenLamp.color.set(green ? '#35ffa0' : '#06251a');
     lanesFor(c.width).forEach((lane, i) => {
       const car = this.cars[i];
       // A driver waits until nobody is in the lane or still has to walk through it.
@@ -320,17 +364,20 @@ export class World {
       for (const p of people) {
         if (walk?.person.id === p.id) {
           const at = feetNow.get(p.id)!;
-          if (at > 0 && at < lane.to + 2) go = Infinity;
+          // In your own lane the driver sees you. One lane over, they don't until you are in front of them.
+          if (at > lane.from - 2 && at < lane.to + 2) go = Infinity;
         } else if (judge(c, p.speed).outcome === 'stranded') go = Math.max(go, c.stepOff + (lane.to + 2) / p.speed + 0.3);
       }
       const t = Math.max(0, time - go);
-      const along = Math.min(4.2 * t * t, 420);
+      const jump = go === Infinity ? MathUtils.smoothstep(time, end + LURCH - 0.35, end + LURCH + 0.15) * 2.6 : 0;
+      const along = jump || Math.min(4.2 * t * t, 420);
       const z = (STOP + 1.5 - along) * (lane.near ? -1 : 1);
       car.root.position.set((lane.from + lane.to) / 2, 0, z);
       // Engines strain against the brakes: a small nose dip and brighter lights.
       const pressed = time >= end && !t ? 1 : 0;
       car.glare(pressed, this.camera.position.distanceTo(car.root.position));
-      car.root.rotation.z = pressed ? Math.sin(time * 9 + i) * 0.0022 : 0;
+      const dip = jump ? Math.exp(-(((time - end - LURCH - 0.15) / 0.22) ** 2)) * 0.018 : 0;
+      car.root.rotation.z = (pressed ? Math.sin(time * 9 + i) * 0.0022 : 0) - dip;
       car.root.visible = along < 400;
     });
   }
@@ -347,7 +394,7 @@ export class World {
       eye.set(x + 0.1, f.root.position.y + f.eye + bob, z);
       const pitch = walk.pitch - (walk.person.kind === 'walker' ? 0.17 : 0.06);
       look.set(eye.x + Math.cos(walk.yaw) * Math.cos(pitch) * 10, eye.y + Math.sin(pitch) * 10, eye.z + Math.sin(walk.yaw) * Math.cos(pitch) * 10);
-      fov = w > h ? 62 : 74;
+      fov = w > h ? 62 : 86;
     } else {
       const wide = w / h;
       const size = Math.max(c.width, 50) / 72;

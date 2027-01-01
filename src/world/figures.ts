@@ -74,6 +74,32 @@ export class Figure {
     hair.scale.set(0.98, 1.14, 0.94);
     hair.rotation.z = 0.42;
     this.upper.add(head, hair);
+    for (const z of [-0.31, 0.31]) this.upper.add(mesh(new SphereGeometry(0.085, 8, 8), skin, 0.04, 2.48, z));
+    if (person.kind === 'wheelchair') {
+      const long = mesh(new CapsuleGeometry(0.27, 0.5, 4, 12), mat(look.hair, 0.95), -0.17, 2.24, 0);
+      long.scale.set(0.62, 1, 1.15);
+      this.upper.add(long);
+    } else if (person.kind === 'cane') {
+      const felt = mat('#4a4f57', 1);
+      const cap = mesh(new SphereGeometry(0.44, 18, 8, 0, Math.PI * 2, 0, Math.PI * 0.5), felt, 0.05, 2.7, 0);
+      cap.scale.set(1.08, 0.5, 1);
+      const peak = mesh(new CylinderGeometry(0.3, 0.3, 0.05, 16), felt, 0.34, 2.71, 0);
+      peak.rotation.z = -0.15;
+      this.upper.add(cap, peak);
+    } else if (person.kind === 'walker') {
+      for (let i = 0; i < 9; i++) {
+        // Set curls around the back of the head.
+        const a = Math.PI * (0.45 + (i % 5) * 0.275);
+        this.upper.add(mesh(new SphereGeometry(0.15, 8, 6), mat(look.hair, 0.95), 0.02 + Math.cos(a) * 0.3, i < 5 ? 2.42 : 2.68, Math.sin(a) * 0.28));
+      }
+    } else {
+      const nape = mesh(new SphereGeometry(0.2, 12, 8), mat(look.hair, 0.95), -0.18, 2.28, 0);
+      nape.scale.set(0.6, 0.8, 1.15);
+      this.upper.add(nape);
+    }
+    const collar = mesh(new TorusGeometry(0.19, 0.06, 6, 18), coat, 0.01, 1.99, 0);
+    collar.rotation.x = Math.PI / 2;
+    this.upper.add(collar);
     if (person.kind === 'older') this.upper.add(mesh(new SphereGeometry(0.19, 10, 8), mat(look.hair, 0.95), -0.33, 2.66, 0));
     this.body.add(this.upper);
 

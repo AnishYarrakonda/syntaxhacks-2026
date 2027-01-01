@@ -189,74 +189,108 @@ export function tactileTexture() {
   return texture(cv, true);
 }
 
-/** A facade and the matching map of which windows are lit. */
-export function facade(seed: number, floors: number, bays: number, wall: string) {
-  const rnd = random(seed * 7919 + 13);
+const SHOPS = ['Bakery', 'Books', 'Pharmacy', 'Laundry', 'Hardware', 'Flowers', 'Shoe repair'];
+
+/** What is in the window: shelves of the things the shop sells, in front of a lit back wall. */
+function stock(e: CanvasRenderingContext2D, shop: number, x: number, y: number, w: number, h: number, rnd: () => number) {
+  const pick = (list: string[]) => list[Math.floor(rnd() * list.length)];
+  const dot = (cx: number, cy: number, rx: number, ry: number, color: string) => {
+    e.fillStyle = color;
+    e.beginPath();
+    e.ellipse(cx, cy, rx, ry, 0, 0, 7);
+    e.fill();
+  };
+  if (shop === 3) {
+    for (let cx = x + 12; cx < x + w - 8; cx += 21) {
+      e.fillStyle = '#d9d2c2';
+      e.fillRect(cx - 9, y + h - 27, 18, 27);
+      dot(cx, y + h - 12, 6.5, 6.5, '#4b4a48');
+      dot(cx, y + h - 12, 4.5, 4.5, '#7d8f9c');
+    }
+    return;
+  }
+  for (const shelf of [y + h * 0.42, y + h * 0.7, y + h - 2]) {
+    e.fillStyle = '#5c3a1e';
+    e.fillRect(x, shelf, w, 2);
+    for (let cx = x + 5; cx < x + w - 5;) {
+      if (shop === 0) { dot(cx + 4, shelf - 3, 5, 3.4, pick(['#9c5a22', '#b87530', '#7f4519'])); cx += 12; }
+      else if (shop === 1) { const t = 8 + rnd() * 5; e.fillStyle = pick(['#7b2f2a', '#2e4a63', '#3f5d45', '#a07a33', '#54384f']); e.fillRect(cx, shelf - t, 3, t); cx += rnd() < 0.1 ? 9 : 3.6; }
+      else if (shop === 2) { e.fillStyle = pick(['#f4f1e6', '#b9543d', '#5d87a0', '#7c9a6a']); e.fillRect(cx, shelf - 8, 5, 8); cx += 8; }
+      else if (shop === 4) { e.fillStyle = pick(['#4a4f54', '#8a3b2a', '#5d4a2e']); const t = 5 + rnd() * 9; e.fillRect(cx, shelf - t, 4 + rnd() * 5, t); cx += 13; }
+      else if (shop === 5) { e.fillStyle = '#6f4a2c'; e.fillRect(cx + 1, shelf - 5, 6, 5); dot(cx + 4, shelf - 9, 6, 5, '#55703f'); dot(cx + 1, shelf - 11, 2, 2, pick(['#d9607a', '#e8b93c', '#f3ece0'])); dot(cx + 6, shelf - 10, 2, 2, pick(['#d9607a', '#e8b93c', '#f3ece0'])); cx += 14; }
+      else { dot(cx + 4, shelf - 2.5, 5.5, 2.4, pick(['#3c2718', '#70441f', '#22201f'])); e.fillRect(cx, shelf - 7, 4, 5); cx += 14; }
+    }
+  }
+}
+
+/** A facade and the matching map of which windows are lit. Signs are redrawn once the typeface has loaded. */
+export function facade(seed: number, floors: number, bays: number, wall: string, firstShop: number, close: boolean) {
   const W = bays * 64;
   const H = floors * 72 + 104;
-  const [cv, c] = canvas(W, H);
-  const [lit, e] = canvas(W, H);
-  c.fillStyle = wall;
-  c.fillRect(0, 0, W, H);
-  c.fillStyle = c.createPattern(speckle(0.07), 'repeat')!;
-  c.fillRect(0, 0, W, H);
-  e.fillStyle = '#000';
-  e.fillRect(0, 0, W, H);
-  c.fillStyle = 'rgba(255,255,255,.12)';
-  c.fillRect(0, 0, W, 9);
-  c.fillRect(0, H - 108, W, 6);
-  for (let f = 0; f < floors; f++) {
-    for (let b = 0; b < bays; b++) {
-      const [x, y] = [b * 64 + 17, f * 72 + 20];
-      c.fillStyle = 'rgba(0,0,0,.35)';
-      c.fillRect(x - 3, y - 3, 36, 48);
-      const on = rnd() < 0.34;
-      c.fillStyle = on ? '#e7c07a' : '#22303b';
-      c.fillRect(x, y, 30, 42);
-      if (on) {
-        e.fillStyle = ['#ffcf7d', '#ffe0a8', '#f4b45e'][Math.floor(rnd() * 3)];
-        const blind = rnd() < 0.4 ? 15 : 0;
-        e.fillRect(x, y + blind, 30, 42 - blind);
-      }
-      c.fillStyle = 'rgba(0,0,0,.5)';
-      c.fillRect(x + 14, y, 2, 42);
-      c.fillStyle = 'rgba(255,255,255,.18)';
-      c.fillRect(x - 4, y + 44, 38, 4);
-    }
-  }
-  const top = H - 96;
+  const k = close ? 2 : 1;
+  const [cv, c] = canvas(W * k, H * k);
+  const [lit, e] = canvas(W * k, H * k);
+  c.scale(k, k);
+  e.scale(k, k);
   const shops = Math.max(1, Math.round(bays / 3));
-  const awning = ['#7d2f28', '#2f5a4a', '#31486b', '#8a6a24'];
-  for (let s = 0; s < shops; s++) {
-    const x = (s * W) / shops + 10;
-    const w = W / shops - 20;
-    const open = rnd() < 0.75;
-    c.fillStyle = open ? '#e9c98d' : '#1e262d';
-    c.fillRect(x, top + 24, w, 62);
-    if (open) {
-      const glow = e.createLinearGradient(0, top + 24, 0, top + 86);
-      glow.addColorStop(0, '#ffdb9c');
-      glow.addColorStop(1, '#b9793a');
-      e.fillStyle = glow;
-      e.fillRect(x, top + 26, w, 60);
-      // Shelves and things in the window, in silhouette.
-      e.fillStyle = 'rgba(52,26,12,.72)';
-      for (let i = 0; i < w / 13; i++) {
-        const tall = 6 + rnd() * 20;
-        e.fillRect(x + 5 + i * 13, top + 86 - tall, 5 + rnd() * 6, tall);
+  const repaint = () => {
+    const rnd = random(seed * 7919 + 13);
+    c.fillStyle = wall;
+    c.fillRect(0, 0, W, H);
+    c.fillStyle = c.createPattern(speckle(0.07), 'repeat')!;
+    c.fillRect(0, 0, W, H);
+    e.fillStyle = '#000';
+    e.fillRect(0, 0, W, H);
+    c.fillStyle = 'rgba(255,255,255,.12)';
+    c.fillRect(0, 0, W, 9);
+    c.fillRect(0, H - 108, W, 6);
+    for (let f = 0; f < floors; f++) {
+      for (let b = 0; b < bays; b++) {
+        const [x, y] = [b * 64 + 17, f * 72 + 20];
+        c.fillStyle = 'rgba(0,0,0,.35)';
+        c.fillRect(x - 3, y - 3, 36, 48);
+        const on = rnd() < 0.34;
+        c.fillStyle = on ? '#e7c07a' : '#22303b';
+        c.fillRect(x, y, 30, 42);
+        if (on) {
+          e.fillStyle = ['#ffcf7d', '#ffe0a8', '#f4b45e'][Math.floor(rnd() * 3)];
+          const blind = rnd() < 0.4 ? 15 : 0;
+          e.fillRect(x, y + blind, 30, 42 - blind);
+        }
+        c.fillStyle = 'rgba(0,0,0,.5)';
+        c.fillRect(x + 14, y, 2, 42);
+        c.fillStyle = 'rgba(255,255,255,.18)';
+        c.fillRect(x - 4, y + 44, 38, 4);
       }
-      e.fillRect(x, top + 50, w, 2);
     }
-    for (const m of [c, e]) {
-      m.fillStyle = '#15181b';
-      for (let i = 1; i < 4; i++) m.fillRect(x + (w * i) / 4, top + 24, 4, 62);
+    const top = H - 96;
+    for (let s = 0; s < shops; s++) {
+      const shop = (firstShop + s) % SHOPS.length;
+      const x = (s * W) / shops + 10;
+      const w = W / shops - 20;
+      const door = x + w - 26;
+      c.fillStyle = '#1b2024';
+      c.fillRect(x, top + 24, w, 72);
+      const glow = e.createLinearGradient(0, top + 24, 0, top + 88);
+      glow.addColorStop(0, '#f6cd8c');
+      glow.addColorStop(1, '#a86d35');
+      e.fillStyle = glow;
+      e.fillRect(x + 3, top + 28, w - 6, 56);
+      stock(e, shop, x + 3, top + 28, door - x - 6, 54, rnd);
+      for (const m of [c, e]) {
+        m.fillStyle = m === c ? '#15181b' : '#000';
+        m.fillRect(door - 3, top + 24, 4, 72);
+        m.fillRect(x + (door - x) / 2, top + 24, 2.5, 62);
+        m.fillRect(door + 2, top + 74, 21, 22);
+      }
+      c.fillStyle = ['#7d2f28', '#31486b', '#2f5a4a', '#8a6a24', '#5a3a52', '#24594a', '#6b3f26'][shop];
+      c.fillRect(x - 4, top + 2, w + 8, 25);
+      c.fillStyle = '#fbf5e6';
+      c.font = '700 17px "Overpass Variable", sans-serif';
+      c.textAlign = 'center';
+      c.fillText(SHOPS[shop], x + w / 2, top + 20.5);
     }
-    c.fillStyle = awning[Math.floor(rnd() * 4)];
-    c.fillRect(x - 4, top + 4, w + 8, 22);
-    c.fillStyle = 'rgba(255,250,235,.88)';
-    c.font = 'bold 15px Georgia, serif';
-    c.textAlign = 'center';
-    c.fillText(['Bakery', 'Books', 'Pharmacy', 'Laundry', 'Hardware', 'Flowers', 'Shoe repair'][(seed * 2 + s * 3) % 7], x + w / 2, top + 20);
-  }
-  return { map: texture(cv), lit: texture(lit) };
+  };
+  repaint();
+  return { map: texture(cv), lit: texture(lit), shops, repaint };
 }

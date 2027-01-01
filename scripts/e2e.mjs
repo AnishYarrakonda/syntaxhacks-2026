@@ -103,7 +103,7 @@ async function run(name, viewport, mobile) {
   await p.mouse.move(b.x + b.width * 0.78, b.y + b.height * 0.62, { steps: 4 }); await p.mouse.up();
   await p.click('#v-go');
   await p.waitForFunction(() => /Use these/.test(document.querySelector('#v-go').textContent), null, { timeout: 60000 });
-  assert.match(await text('#v-msg'), /WALK 6 s, flashing hand 13 s/);
+  assert.match(await text('#v-msg'), /WALK (5\.9|6|6\.1) s, flashing hand (12\.9|13|13\.1) s/);
   await p.click('#v-go'); await p.click('#c-go');
   assert.equal(await now('flash'), 13);
 

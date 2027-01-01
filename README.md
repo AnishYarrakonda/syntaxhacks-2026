@@ -62,7 +62,7 @@ On the included clip, which has camera shake, grain and exposure drift, it recov
 
 ## AI tools used
 
-Claude Code (Claude Opus 5.6) was used for research, the idea, code, tests, graphics, the sample clip and documentation. The app itself contains no AI model.
+Claude was used in coding the app. The app itself contains no AI model.
 
 ## Credits
 

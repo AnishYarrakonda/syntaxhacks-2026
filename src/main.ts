@@ -10,7 +10,7 @@ import { writeLetter, type Source } from './letter';
 import { openClock } from './clock';
 import { openPace } from './pace';
 import { horn, isMuted, setEngine, setMuted, startSound, step, stopSound, tick } from './sound';
-import { World, type Walk } from './world';
+import { LURCH, World, type Walk } from './world';
 import { LOOKS } from './world/figures';
 import { lanesFor } from './world/textures';
 
@@ -31,13 +31,13 @@ const state = {
 };
 
 /** One crossing in first person. Time runs at real speed and starts just before WALK. */
-interface Run extends Walk { turn: number | null; steered: boolean; stepped: boolean; finished: boolean; honked: boolean; lastStep: number }
+interface Run extends Walk { turn: number | null; steered: boolean; stepped: boolean; caught: boolean; finished: boolean; honked: boolean; lastStep: number }
 let run: Run | null = null;
 const LEAD_IN = -2.4;
 
 const people = (): Person[] =>
   state.you ? [...PEOPLE, { id: 'you', label: 'Person you timed', speed: state.you, kind: 'you' }] : PEOPLE;
-const the = (p: Person) => (p.kind === 'you' ? 'the person you timed' : p.kind === 'walker' ? 'the person with a walker' : `the ${p.label.toLowerCase()}`);
+const the = (p: Person) => (p.kind === 'you' ? 'the person you timed' : p.kind === 'walker' || p.kind === 'cane' ? `the person with a ${p.kind}` : `the ${p.label.toLowerCase()}`);
 const feet = (n: number) => Math.max(1, Math.round(n));
 
 let world: World | null = null;
@@ -76,8 +76,8 @@ let hashTimer = 0;
 function syncHash() {
   clearTimeout(hashTimer);
   hashTimer = window.setTimeout(() => {
-    if (state.source === 'sample') return;
-    history.replaceState(null, '', '#' + toHash(state.crossing, state.name, state.you));
+    const bare = state.source === 'sample' && !state.beforeFix && Object.entries(SAMPLE).every(([k, v]) => state.crossing[k as keyof Crossing] === v);
+    history.replaceState(null, '', bare ? location.pathname + location.search : '#' + toHash(state.crossing, state.name, state.you));
   }, 300);
 }
 
@@ -129,9 +129,10 @@ function render() {
   }).join('') + `<button class="add" id="add-person">${state.you ? 'Remove the person you timed' : 'Add someone you know'}</button>`;
 
   const add = secondsNeeded(c, all);
+  const fits = c.walk + add <= LIMITS.walk[1];
   const fix = $<HTMLButtonElement>('fix');
-  fix.disabled = !state.beforeFix && add === 0;
-  fix.textContent = state.beforeFix ? `Undo the extra ${fmt(c.walk - state.beforeFix.walk)} s` : add ? `Add ${add} s for everyone` : 'Everyone makes it';
+  fix.disabled = !state.beforeFix && (add === 0 || !fits);
+  fix.textContent = state.beforeFix ? `Undo the extra ${fmt(c.walk - state.beforeFix.walk)} s` : !fits ? 'More time can’t fix this' : add ? `Add ${add} s for everyone` : 'Everyone makes it';
   $('cross').textContent = `Cross as ${the(lead())}`;
   $('place-label').textContent = state.name || (state.source === 'sample' ? 'Sample crossing' : 'Your crossing');
 
@@ -169,7 +170,7 @@ function renderLetter() {
 function startRun(p: Person) {
   startSound();
   scrollTo({ top: 0 });
-  run = { person: p, feet: 0, moving: false, yaw: 0, pitch: 0, turn: null, steered: false, stepped: false, finished: false, honked: false, lastStep: 0 };
+  run = { person: p, feet: 0, moving: false, yaw: 0, pitch: 0, turn: null, steered: false, stepped: false, caught: false, finished: false, honked: false, lastStep: 0 };
   state.time = LEAD_IN;
   document.body.classList.add('walking');
   $('hud').hidden = false;
@@ -188,7 +189,7 @@ function endRun() {
 }
 
 function toggleStride() {
-  if (!run || run.finished || state.time < 0) return;
+  if (!run || run.caught || run.finished || state.time < 0) return;
   run.stepped = true;
   run.moving = !run.moving;
   syncHud();
@@ -202,7 +203,7 @@ function syncHud() {
   const stride = $<HTMLButtonElement>('stride');
   const label = run.moving ? 'Stop' : run.stepped ? 'Keep walking' : 'Step off';
   if (stride.textContent !== label) stride.textContent = label;
-  stride.disabled = waiting;
+  stride.disabled = waiting || run.caught;
   stride.classList.toggle('primary', !run.moving);
   $('sound').textContent = isMuted() ? 'Sound on' : 'Sound off';
 }
@@ -213,7 +214,8 @@ function finish(made: boolean) {
   const c = state.crossing;
   const spare = release(c) - state.time;
   const left = c.width - run.feet;
-  const add = secondsNeeded(c, people());
+  const needed = secondsNeeded(c, people());
+  const add = c.walk + needed <= LIMITS.walk[1] ? needed : 0;
   $('hud').hidden = true;
   $('result').hidden = false;
   $('result').classList.toggle('bad', !made);
@@ -249,17 +251,16 @@ function advanceRun(r: Run, dt: number) {
   const end = release(c);
   if (r.feet >= c.width && state.time <= end) finish(true);
   else if (state.time >= end) {
-    setEngine(1.6);
-    // Look toward the traffic: from the left in the near lanes, from the right in the far ones.
-    if (r.turn === null && r.feet > 0) r.turn = r.feet < lanesFor(c.width).find((l) => !l.near)!.from ? -0.72 : 0.72;
-    if (r.feet > 0 && !r.honked && state.time > end + 0.9) { r.honked = true; horn(); }
-    const pos = r.feet - r.person.speed * (r.moving ? state.time - end : 0);
-    if (state.time > end + 1.5) {
-      const now = r.feet;
-      r.feet = Math.max(0, pos);
-      finish(false);
-      r.feet = now;
+    if (!r.caught) {
+      // You stop where the green finds you, and turn to face the nearest driver.
+      r.caught = true;
+      r.moving = r.steered = false;
+      r.feet = Math.max(0, r.feet - r.person.speed * (r.feet > 0 ? state.time - end : 0));
+      setEngine(1.6);
+      if (r.feet > 0) r.turn = (r.feet < lanesFor(c.width).find((l) => !l.near)!.from ? -1 : 1) * (innerWidth > innerHeight ? 1.2 : 1.66);
     }
+    if (r.feet > 0 && !r.honked && state.time > end + LURCH) { r.honked = true; horn(); }
+    if (state.time > end + 2.6) finish(false);
   }
   if (!r.finished) syncHud();
 }
@@ -287,7 +288,7 @@ $('sound').onclick = () => { setMuted(!isMuted()); syncHud(); };
 addEventListener('keydown', (e) => {
   if (!run) return;
   if (e.key === 'Escape') endRun();
-  else if ((e.key === ' ' || e.key === 'ArrowUp' || e.key === 'w') && (e.target as HTMLElement).tagName !== 'BUTTON') { e.preventDefault(); toggleStride(); }
+  else if ((e.key === ' ' || e.key === 'ArrowUp' || e.key === 'w') && (e.key !== ' ' || (e.target as HTMLElement).tagName !== 'BUTTON')) { e.preventDefault(); toggleStride(); }
 });
 document.addEventListener('visibilitychange', () => { if (document.hidden) stopSound(); else if (run) setEngine(0.5); });
 

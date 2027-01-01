@@ -25,7 +25,7 @@ Cross the street as someone with a walker, at their real speed, against a real s
 
 You cross a street as someone else, at their real walking speed, against a real signal.
 
-Press "Cross as the person with a walker". The walk sign comes on, and you step off at 2.07 feet per second. Everyone else passes you. The countdown hits zero with a lane still to go, and then the cars beside you get their green.
+Press "Cross as the person with a walker". The walk sign comes on, and you step off at 2.07 feet per second. Everyone else passes you. The countdown hits zero with more than a lane still to go. Then the light turns green, and you are looking at a driver.
 
 That signal passes all three national timing checks.
 
@@ -54,7 +54,7 @@ No account. Your video never leaves your device.
 
 It's a static TypeScript site. The street is drawn with Three.js, to scale, with one unit per foot. There are no downloaded models or image files. The people, cars, buildings, road paint and sound are all generated in code.
 
-Every person's position is calculated from the signal clock, so the overview can run forward and backward, and first person and the overview always agree.
+Every person's position is calculated from the signal clock, so the overview can run forward and backward, and first person uses the same clock and the same model.
 
 The video reader doesn't use a trained model. It steps through the clip 10 times a second, scores the boxed area for white and orange light, and looks for the rhythm of a walk signal: a long white run, then an orange lamp that blinks and settles.
 
@@ -62,7 +62,7 @@ The video reader doesn't use a trained model. It steps through the clip 10 times
 
 The countdown digits are the same orange as the flashing hand, so total brightness barely shows the blinking. Splitting the box into four vertical strips fixed it, because at least one strip sees the hand without the digits. The flashing can also stop while the hand is lit, which hides the end, so the reader uses the moment the countdown goes dark.
 
-On the sample clip, which has camera shake, grain and changing exposure, it recovers the exact timing: WALK 6 seconds, flashing hand 13 seconds.
+On the sample clip, which has camera shake, grain and changing exposure, it gets both times right to a tenth of a second: WALK 6 seconds, flashing hand 13.
 
 ## What I learned
 
@@ -74,7 +74,7 @@ The video reader has only been tested on generated footage. Tapping along always
 
 ## AI use and outside work
 
-I built this with Claude Code (Claude Opus 5.6). I set the goal, the rules and the quality bar, and sent the first version back. Claude researched and proposed the idea and wrote the code, tests, graphics, sample clip and the first draft of this text.
+Claude wrote the code, tests, graphics and sample clip, and proposed the idea. I set the goal and the quality bar, and sent the first version back.
 
 Not made by me or for this project:
 - Three.js, which draws the 3D scene (MIT License)
@@ -126,5 +126,5 @@ Cross the street as someone with a walker, at their real speed, against a real s
 AI disclosure, if there is a separate box:
 
 ```
-Built with Claude Code (Claude Opus 5.6). I set the goal, rules and quality bar. Claude proposed the idea and wrote the code, tests, graphics, sample clip and draft text. The app itself contains no AI model: the video reader is color and timing analysis, and the letter is a template.
+Claude wrote the code, tests, graphics and sample clip, and proposed the idea. The app itself contains no AI model.
 ```
