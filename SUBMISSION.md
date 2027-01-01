@@ -1,6 +1,6 @@
 # Submission packet: Syntax Hacks 2026
 
-Live URL: added once deployed.
+Live: https://curb-to-curb.vercel.app
 
 ## 1. Project name
 
@@ -87,7 +87,7 @@ typescript, vite, canvas, html5, css3, vitest, playwright, vercel, claude
 ## 6. Try It Out links
 
 ```
-LIVE_URL
+https://curb-to-curb.vercel.app
 https://github.com/AnishYarrakonda/syntaxhacks-2026
 ```
 

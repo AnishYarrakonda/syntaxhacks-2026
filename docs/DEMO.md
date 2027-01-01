@@ -7,7 +7,7 @@ Target 1:50. The limit is 3:00. Record at 1440 x 900 or larger, browser zoom 100
 | 0:00 | Page open. Let it play. | This is a six-lane crosswalk. The signal passes the national timing guidance. Watch what happens when cars get a green. |
 | 0:12 | Wait for the orange circles. | Two of the five people are still in the road. The person with the walker has 18 feet to go. |
 | 0:22 | Press the pause button. Drag the blue line back and forth over "Cars go". | These are average walking speeds from the Federal Highway Administration. Signals are usually timed for 3.5 feet a second. A person with a walker averages about 2. |
-| 0:36 | Drag the 72 ft tag at the right curb left, then back to 72. | It's all live. Narrow the road and people make it. Widen it and they don't. |
+| 0:36 | Drag the 72 ft tag at the right curb left, then back to 72. | It's all live. Narrow the road and more people make it. Widen it and fewer do. |
 | 0:46 | Press "Add 9 s for everyone". | And this finds the fewest extra seconds that get everybody across. Here, nine. |
 | 0:58 | Press "Clock a real crosswalk", then "Try a sample video". | To check a real crosswalk, you tap along with the signal, or give it a phone video. This clip is computer-made, with camera shake and grain added. |
 | 1:08 | Press "Read the signal". Let the chart fill in. | It reads the clip right here in the browser. White is the walk sign. Orange is the hand, and you can see it start to blink. No video gets uploaded. |
