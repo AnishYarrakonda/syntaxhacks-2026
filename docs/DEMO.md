@@ -19,7 +19,7 @@ Target 2:20. The limit is 3:00. Record the browser tab with its sound on, at 144
 | 1:27 | Press "Back to the street", then "Undo the extra 9 s". | From above you can see everybody at once. Take the nine seconds away, and two people are back in the road. |
 | 1:38 | Press "Clock a real crosswalk", then "Try a sample video". | For a crosswalk near you, tap along with the signal or give it a phone video. This clip is computer-made, with camera shake added. |
 | 1:47 | Press "Read the signal". It takes a few seconds. | White is the walk sign. Orange is the hand, and there's the blinking. |
-| 1:54 | Press "Use these times", then "See who makes it". | Six seconds of walk, thirteen flashing. On this street that catches four out of five people. |
+| 1:54 | Press "Use these times", then "See who makes it". | About six seconds of walk, thirteen flashing. On this street that catches four out of five people. |
 | 2:04 | Scroll down slowly. | Then it checks the signal manual and writes the letter to your city, with your numbers in it. |
 | 2:14 | Scroll back to the top. | I'm Anish, and this is Curb to Curb. Go cross your street at someone else's speed. |
 
