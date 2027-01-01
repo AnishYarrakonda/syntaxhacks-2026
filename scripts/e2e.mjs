@@ -27,7 +27,7 @@ async function run(name, viewport, mobile) {
     await p.mouse.move(x + dx, y, { steps: 3 });
     await p.mouse.up();
   };
-  assert.equal(await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth), true, 'sideways scroll');
+  assert.ok((await p.evaluate(() => document.documentElement.scrollWidth)) <= viewport.width, 'sideways scroll');
   assert.match(await text('#verdict'), /^2 of 5/);
 
   // Fix, then undo. The letter keeps describing the original timing.
@@ -61,7 +61,7 @@ async function run(name, viewport, mobile) {
   await p.click('#play'); assert.equal(await p.getAttribute('#play', 'aria-label'), 'Play');
   const t0 = await text('#now'); await p.waitForTimeout(200); assert.equal(await text('#now'), t0);
   await p.locator('#bar').click({ position: { x: 150, y: 12 } }); await p.waitForTimeout(60); assert.notEqual(await text('#now'), t0);
-  await p.click('#rate'); assert.equal(await text('#rate'), 'Real time');
+  await p.click('#rate'); assert.equal(await text('#rate'), 'Speed: real');
   await p.click('#play');
 
   // Pace: 5 ft in about 2 s.

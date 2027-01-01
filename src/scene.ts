@@ -101,11 +101,13 @@ export class Scene {
       const pos = positionAt(c, p.speed, time);
       const r = results[i];
       const y = g.bandTop + g.personH * 0.42 + i * g.rowGap;
-      const startX = g.left - g.personH * 0.32;
-      const past = Math.min(Math.max(0, pos - c.width) * g.ppf, g.personH * 0.45);
+      // Alternate rows stand a step apart on the sidewalk, so nobody hides the person behind.
+      const apart = (i % 2) * Math.min(g.personH * 0.5, g.left * 0.34);
+      const startX = g.left - Math.min(g.personH * 0.32, g.left * 0.3) - apart;
+      const past = Math.min(Math.max(0, pos - c.width) * g.ppf, Math.min(g.personH * 0.45, g.left * 0.3) + apart);
       const x = time <= c.stepOff ? startX + (g.left - startX) * Math.min(1, Math.max(0, time / Math.max(c.stepOff, 0.01)))
         : g.left + Math.min(pos, c.width) * g.ppf + past;
-      const moving = time > 0 && pos < c.width + 2 && !(r.outcome === 'island' && pos >= c.width / 2);
+      const moving = time > 0 && pos < c.width + 2 + apart / g.ppf && !(r.outcome === 'island' && pos >= c.width / 2);
       const caught = r.outcome === 'stranded' && time >= end && pos < c.width;
       if (caught) this.ring(x, y, g.personH);
       const feetTravelled = time <= c.stepOff ? (x - startX) / g.ppf : pos;

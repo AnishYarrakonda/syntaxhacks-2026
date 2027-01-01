@@ -58,8 +58,12 @@ On the included clip, which has camera shake, grain and exposure drift, it recov
 - Lane counting gives a rough road width. Measure the road if you can.
 - The manual's figures are mostly guidance. This is a screening tool, not an engineering study.
 
-## Credits and AI use
+## AI tools used
 
-Built for Syntax Hacks 2026 by Anish Yarrakonda with Claude Code. Claude Code (Claude Opus 5.6) researched and proposed the idea, wrote the code, tests and documentation, and made the sample clip and drawings. Anish set the goals and rules. See [CREDITS.md](CREDITS.md).
+Claude Code (Claude Opus 5.6) was used for research, the idea, code, tests, drawings, the sample clip and documentation. The app itself contains no AI model.
+
+## Credits
+
+Built by Anish Yarrakonda for Syntax Hacks 2026.
 
 Not made for this project: the [Overpass](https://github.com/RedHatOfficial/Overpass) typefaces (SIL Open Font License), and the build and test tools Vite, TypeScript, Vitest, Playwright and FFmpeg.

@@ -81,7 +81,7 @@ Not made by me or for this project:
 ## 5. Built With
 
 ```
-typescript, vite, canvas, html5, css3, vitest, playwright, vercel, claude
+typescript, vite, canvas, html5, css3, vitest, playwright, vercel
 ```
 
 ## 6. Try It Out links
@@ -112,7 +112,7 @@ Curb to Curb: does your crosswalk give people enough time?
 Description:
 
 ```
-Clock a real walk signal, see who is still in the road when cars get a green, and send your city the numbers. Built for Syntax Hacks 2026 with Claude Code. Walking speeds: Federal Highway Administration. The signal video shown in the demo is computer-made.
+Clock a real walk signal, see who is still in the road when cars get a green, and send your city the numbers. Built by Anish Yarrakonda for Syntax Hacks 2026. Walking speeds: Federal Highway Administration. The signal video shown in the demo is computer-made.
 ```
 
 ## 9. Additional info

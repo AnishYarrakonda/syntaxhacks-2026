@@ -198,7 +198,7 @@ playBtn.onclick = () => {
 };
 $('rate').onclick = () => {
   state.rate = state.rate === 4 ? 1 : 4;
-  $('rate').textContent = state.rate === 4 ? 'Sped up' : 'Real time';
+  $('rate').textContent = state.rate === 4 ? 'Speed: fast' : 'Speed: real';
 };
 
 let last = performance.now();
@@ -299,6 +299,12 @@ $('fix').onclick = () => {
 };
 
 // ---------- pace, letter, clock ----------
+
+// On a phone the clock button would sit on top of the cars, so it moves down beside the transport.
+const narrow = matchMedia('(max-width: 760px)');
+const placeClock = () => (narrow.matches ? $('now') : document.querySelector('.blade')!).after($('open-clock'));
+narrow.addEventListener('change', placeClock);
+placeClock();
 
 let paceStart = 0;
 $('pace-btn').onclick = () => {

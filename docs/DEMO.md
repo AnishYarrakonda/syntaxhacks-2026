@@ -13,7 +13,7 @@ Target 1:50. The limit is 3:00. Record at 1440 x 900 or larger, browser zoom 100
 | 1:08 | Press "Read the signal". Let the chart fill in. | It reads the clip right here in the browser. White is the walk sign. Orange is the hand, and you can see it start to blink. No video gets uploaded. |
 | 1:20 | Press "Use these times", then "See who makes it". | Walk, 6 seconds. Flashing hand, 13. That's exactly how the clip was made. On this road, four of five people get caught. |
 | 1:32 | Scroll down to the checks, then the letter. | Then it checks the timing against the signal manual, and writes a letter to the city's traffic engineer with your numbers in it. |
-| 1:44 | Scroll back to the top. | I built this with Claude Code. It's called Curb to Curb. Go clock the crosswalk near you. |
+| 1:44 | Scroll back to the top. | I'm Anish, and this is Curb to Curb. Go clock the crosswalk near you. |
 
 ## One-page brief
 

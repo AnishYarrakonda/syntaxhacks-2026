@@ -14,7 +14,7 @@
       <canvas id="scene" aria-hidden="true"></canvas>
       <header class="signs">
         <div class="blade"><h1>Curb to Curb</h1><p id="place-label">Sample crossing</p></div>
-        <button class="sign clock-open" id="open-clock">Clock a real crosswalk</button>
+        <button class="sign clock-open" id="open-clock">Clock a <span class="wide-only">real </span>crosswalk</button>
       </header>
       <button class="curb-handle" id="curb" role="slider" aria-label="Road width in feet" aria-orientation="horizontal"><span id="curb-ft"></span></button>
       <p class="sr" id="verdict" role="status"></p>
@@ -24,7 +24,7 @@
       <div class="transport">
         <button id="play" class="round" aria-label="Pause"></button>
         <output id="now">0.0 s</output>
-        <button id="rate" class="plain" aria-label="Playback speed">Sped up</button>
+        <button id="rate" class="plain" aria-label="Playback speed">Speed: fast</button>
       </div>
       <div class="rail" id="rail">
         <div class="pins" id="pins"></div>
@@ -74,19 +74,21 @@
       </section>
 
       <section class="letter" id="letter" aria-labelledby="letter-h">
+        <div class="letter-side">
         <h2 id="letter-h">Send it to the city</h2>
         <p id="letter-note" class="note"></p>
         <label>Where is it? <input id="place" type="text" maxlength="80" placeholder="Main St at 2nd Ave, north side" autocomplete="off"></label>
-        <label class="grow">Your letter <textarea id="letter-text" rows="18" spellcheck="true"></textarea></label>
         <div class="row">
           <button id="copy-letter" class="sign">Copy letter</button>
           <a id="mail-letter" class="plain" href="mailto:">Open in email</a>
           <button id="copy-link" class="plain">Copy link to this crossing</button>
         </div>
         <p id="copied" role="status"></p>
+        </div>
+        <textarea id="letter-text" rows="18" spellcheck="true" aria-label="Your letter"></textarea>
       </section>
     </div>
-    <footer>Nothing you enter or film leaves this device. Built with Claude Code. <a href="https://github.com/AnishYarrakonda/syntaxhacks-2026">Source</a></footer>
+    <footer>Nothing you enter or film leaves this device. Built by Anish Yarrakonda. <a href="https://github.com/AnishYarrakonda/syntaxhacks-2026">Source</a></footer>
   </main>
 
   <dialog id="clock" aria-labelledby="clock-h"></dialog>
