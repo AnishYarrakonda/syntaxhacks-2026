@@ -135,7 +135,7 @@ input[type=text], .pace input, .letter textarea, dialog input[type=number] { bac
 footer { padding: 22px 28px 30px; text-align: center; font-size: 15px; color: #45423a; }
 
 @media (max-width: 760px) {
-  .stage { height: calc(100svh - 356px); min-height: 360px; }
+  .stage { height: calc(100svh - 392px); min-height: 360px; }
   .signs { inset: 10px auto auto 10px; gap: 8px; }
   .blade { padding: 10px 13px 6px; }
   .blade h1 { font-size: 21px; }
@@ -155,7 +155,8 @@ footer { padding: 22px 28px 30px; text-align: center; font-size: 15px; color: #4
   .steppers { display: grid; grid-template-columns: 1fr 1fr; width: 100%; gap: 8px 12px; }
   .stepper div { justify-content: space-between; }
   .controls { gap: 8px 14px; }
-  .fix { margin: 0; flex: 1; padding-inline: 10px; }
+  .fix { margin: 0; flex: 1; padding-inline: 8px; font-size: 15px; line-height: 1.2; }
+  .check { font-size: 15px; gap: 7px; }
   .below { grid-template-columns: minmax(0, 1fr); gap: 48px; padding: 44px 18px 40px; }
   h2 { font-size: 27px; }
   tbody th, tbody td { padding-right: 8px; }
@@ -163,3 +164,33 @@ footer { padding: 22px 28px 30px; text-align: center; font-size: 15px; color: #4
 @media (prefers-reduced-motion: no-preference) {
   .fix, .sign, .plain { transition: background .12s, box-shadow .12s; }
 }
+
+/* Clocking */
+dialog { width: min(660px, calc(100vw - 20px)); max-height: calc(100dvh - 20px); border: 0; border-radius: 10px; padding: 22px 26px 26px; background: var(--concrete-hi); color: var(--ink); overflow: auto; }
+dialog::backdrop { background: rgb(12 13 14 / .72); }
+.clock-top { display: flex; justify-content: space-between; align-items: start; gap: 16px; }
+.clock-top h2 { padding-top: 6px; }
+.x { border: 0; background: none; font-size: 32px; line-height: 1; width: 44px; height: 44px; margin: -4px -10px 0 0; }
+dialog p { margin-bottom: 16px; text-wrap: pretty; }
+.ways { display: grid; gap: 10px; }
+.way { text-align: left; background: #fbf9f2; border: 2px solid #6e6a5e; border-radius: 8px; padding: 15px 18px 11px; line-height: 1.35; }
+.way b { display: block; font-size: 20px; }
+.way:hover { border-color: #0b62d6; }
+.taps { list-style: none; margin: 0 0 16px; padding: 0; }
+.taps li { display: flex; justify-content: space-between; padding: 8px 0 5px; border-top: 2px solid #b9b3a3; color: #5a564b; }
+.taps .next { color: var(--ink); font-weight: 700; }
+.taps .done { color: var(--sign); }
+.taps b { font-family: 'Overpass Mono', monospace; }
+.big { width: 100%; min-height: 190px; border: 0; border-radius: 10px; background: var(--housing); color: #ff8a35; font-size: 30px; line-height: 1.15; font-weight: 800; margin-bottom: 14px; touch-action: manipulation; user-select: none; -webkit-user-select: none; }
+.big:active { background: #33373a; }
+.film { display: flex; justify-content: center; background: var(--housing); border-radius: 6px; overflow: hidden; margin-bottom: 8px; }
+#v-canvas { max-width: 100%; max-height: 46vh; touch-action: none; cursor: crosshair; display: block; }
+#v-strip { width: 100%; height: 74px; border-radius: 6px; display: block; margin-bottom: 8px; }
+#v-strip[hidden] { display: none; }
+#v-msg { min-height: 1.5em; margin-bottom: 10px; }
+.fields { display: flex; flex-wrap: wrap; gap: 14px; margin-bottom: 14px; }
+.fields label, .wide { display: grid; gap: 3px; font-weight: 650; font-size: 15px; }
+.fields input { width: 118px; font-size: 17px; }
+.wide input { width: 100%; font-size: 17px; }
+.hint { font-size: 15px; }
+#c-msg { color: var(--hand-ink); font-weight: 700; margin: 8px 0; }

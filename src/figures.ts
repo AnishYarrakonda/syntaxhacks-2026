@@ -6,9 +6,9 @@ interface Look { coat: string; legs: string; skin: string; hair: string; lean: n
 export const LOOKS: Record<Person['kind'], Look> = {
   adult: { coat: '#1f6fb2', legs: '#22303c', skin: '#a8704a', hair: '#2a1c14', lean: 0.02 },
   wheelchair: { coat: '#8c2f4b', legs: '#2c2b38', skin: '#e0aa82', hair: '#5b3a22', lean: 0 },
-  older: { coat: '#2f7d5b', legs: '#4b4238', skin: '#e6bd9c', hair: '#dedbd4', lean: 0.05 },
-  cane: { coat: '#d9a514', legs: '#3a3f46', skin: '#7c4f34', hair: '#c9c6c0', lean: 0.08 },
-  walker: { coat: '#7a5ba6', legs: '#3d3a36', skin: '#eac3a4', hair: '#f1eee8', lean: 0.13 },
+  older: { coat: '#2f7d5b', legs: '#4b4238', skin: '#e6bd9c', hair: '#b9b5ad', lean: 0.05 },
+  cane: { coat: '#d9a514', legs: '#3a3f46', skin: '#7c4f34', hair: '#8d8a85', lean: 0.08 },
+  walker: { coat: '#7a5ba6', legs: '#3d3a36', skin: '#eac3a4', hair: '#a9a59d', lean: 0.13 },
   you: { coat: '#e9562f', legs: '#1d2730', skin: '#c48a62', hair: '#32231a', lean: 0.02 },
 };
 

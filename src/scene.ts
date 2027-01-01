@@ -276,7 +276,8 @@ export class Scene {
       }
       p.fillStyle = PAINT;
       for (let y = near - 10 * ppf; y > -40; y -= 13 * ppf) p.fillRect(X(lane.from) - lw / 2, y, lw, 8 * ppf);
-      for (let y = far + 2 * ppf; y < h; y += 13 * ppf) p.fillRect(X(lane.from) - lw / 2, y, lw, 8 * ppf);
+      // The verdict takes the near half of the road on the left, so no dashes run through it.
+      if (!lane.down) for (let y = far + 2 * ppf; y < h; y += 13 * ppf) p.fillRect(X(lane.from) - lw / 2, y, lw, 8 * ppf);
     });
     // Stop lines.
     p.fillStyle = PAINT;

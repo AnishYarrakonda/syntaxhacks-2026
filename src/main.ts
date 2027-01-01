@@ -195,7 +195,7 @@ playBtn.onclick = () => {
 };
 $('rate').onclick = () => {
   state.rate = state.rate === 4 ? 1 : 4;
-  $('rate').textContent = state.rate === 4 ? '4× speed' : 'Real time';
+  $('rate').textContent = state.rate === 4 ? 'Sped up' : 'Real time';
 };
 
 let last = performance.now();
