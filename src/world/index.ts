@@ -304,7 +304,7 @@ export class World {
 
     this.verdict.visible = !walk;
     const caught = people.filter((p) => judge(c, p.speed).outcome === 'stranded').length;
-    const words = caught ? `${caught} STILL|IN ROAD` : 'EVERYONE|ACROSS';
+    const words = caught ? `${caught} WON’T|MAKE IT` : 'EVERYONE|MAKES IT';
     if (words !== this.words) {
       this.words = words;
       const m = this.verdict.material as MeshStandardMaterial;

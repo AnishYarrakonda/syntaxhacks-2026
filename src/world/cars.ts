@@ -48,6 +48,7 @@ const geo = {
 };
 const glass = new MeshStandardMaterial({ color: '#1d2b35', roughness: 0.08, metalness: 0.6, envMapIntensity: 1.5, transparent: true, opacity: 0.36 });
 const figure = new MeshStandardMaterial({ color: '#12171b', roughness: 1, envMapIntensity: 0.3 });
+const skin = new MeshStandardMaterial({ color: '#8a5f48', roughness: 0.9 });
 const black = new MeshStandardMaterial({ color: '#08090a', roughness: 0.5 });
 const tire = new MeshStandardMaterial({ color: '#141517', roughness: 0.95 });
 const rim = new MeshStandardMaterial({ color: '#8f969b', roughness: 0.35, metalness: 0.8 });
@@ -89,6 +90,18 @@ const flareMap = gradient(64, 64, (c) => {
   c.fillRect(0, 0, 64, 64);
 });
 
+const plates = ['7KRB218', '4WLK072', '9FTS350', '6DUN941'].map((text) => new MeshStandardMaterial({
+  roughness: 0.7,
+  map: gradient(256, 116, (c) => {
+    c.fillStyle = '#eceae0';
+    c.fillRect(0, 0, 256, 116);
+    c.fillStyle = '#1f3a63';
+    c.font = '700 62px "Overpass Mono", monospace';
+    c.textAlign = 'center';
+    c.fillText(text, 128, 80, 232);
+  }),
+}));
+
 /** A car with its nose at the origin, pointing along +x before the root is turned. */
 export class Car {
   readonly root = new Group();
@@ -111,11 +124,16 @@ export class Car {
     }
     // The driver is a dark shape behind the glass, lit from behind by the sky.
     put(new Mesh(new SphereGeometry(0.78, 16, 12), figure), -8.5, 3.35 + y, -1.25).scale.set(0.6, 1, 1.1);
-    put(new Mesh(new SphereGeometry(0.37, 16, 12), figure), -8.35, 4.34 + y, -1.25).scale.set(0.95, 1.18, 0.86);
-    put(new Mesh(new CylinderGeometry(0.15, 0.2, 0.4, 10), figure), -8.42, 3.95 + y, -1.25);
+    put(new Mesh(new SphereGeometry(0.37, 20, 14), skin), -8.35, 4.34 + y, -1.25).scale.set(0.95, 1.18, 0.86);
+    const cap = put(new Mesh(new SphereGeometry(0.4, 20, 10, 0, Math.PI * 2, 0, Math.PI * 0.5), figure), -8.4, 4.42 + y, -1.25);
+    cap.rotation.z = 0.25;
+    put(new Mesh(new CylinderGeometry(0.15, 0.2, 0.4, 10), skin), -8.42, 3.95 + y, -1.25);
     put(new Mesh(new TorusGeometry(0.58, 0.06, 8, 24), figure), -7.05, 3.5 + y * 0.6, -1.25).rotation.set(0, Math.PI / 2, 0);
     for (const s of [-1, 1]) {
       put(new Mesh(new CapsuleGeometry(0.15, 1.25, 4, 8), figure), -7.75, 3.62 + y * 0.7, -1.25 + s * 0.56).rotation.z = Math.PI / 2;
+      put(new Mesh(new SphereGeometry(0.15, 10, 8), skin), -6.98, 3.64 + y * 0.6, -1.25 + s * 0.52);
+      // A crease down each side of the hood.
+      put(new Mesh(new BoxGeometry(3.5, 0.07, 0.14), paint), -2.5, 3.02, s * 1.9).rotation.z = -0.119;
     }
     // Roof and pillars are one painted frame, a little proud of the glass.
     add(new Mesh(tall ? geo.tallRoof : geo.roof, paint));
@@ -126,7 +144,7 @@ export class Car {
     put(new Mesh(new BoxGeometry(0.5, 0.62, 6.2), dark), 0.12, 1.2, 0);
     put(new Mesh(new BoxGeometry(0.16, 0.66, 2.7), black), 0.2, 2.06, 0);
     for (const dy of [-0.2, 0, 0.2]) put(new Mesh(new BoxGeometry(0.1, 0.05, 2.6), rim), 0.3, 2.06 + dy, 0);
-    put(new Mesh(new BoxGeometry(0.08, 0.5, 1.1), plate), 0.42, 1.22, 0);
+    put(new Mesh(new BoxGeometry(0.08, 0.5, 1.1), plates[i % plates.length]), 0.42, 1.22, 0);
     for (const x of [-2.9, -12]) {
       for (const z of [-2.75, 2.75]) {
         add(new Mesh(geo.wheel, tire)).position.set(x, 1.08, z);

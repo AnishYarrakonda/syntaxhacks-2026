@@ -54,7 +54,7 @@ No account. Your video never leaves your device.
 
 It's a static TypeScript site. The street is drawn with Three.js, to scale, with one unit per foot. There are no downloaded models or image files. The people, cars, buildings, road paint and sound are all generated in code.
 
-Every person's position is calculated from the signal clock, so the overview can run forward and backward, and first person uses the same clock and the same model.
+In the overview, every position is calculated from the signal clock, so it can run forward and backward. First person uses the same clock and the same walking speeds.
 
 The video reader doesn't use a trained model. It steps through the clip 10 times a second, scores the boxed area for white and orange light, and looks for the rhythm of a walk signal: a long white run, then an orange lamp that blinks and settles.
 
@@ -101,7 +101,7 @@ https://github.com/AnishYarrakonda/syntaxhacks-2026
 
 1. `docs/images/1-caught-by-the-green.png`
 2. `docs/images/2-crossing-with-a-walker.png`
-3. `docs/images/3-two-still-in-the-road.png`
+3. `docs/images/3-two-wont-make-it.png`
 4. `docs/images/4-reading-a-signal-from-video.png`
 5. `docs/images/5-letter-to-the-city.png`
 

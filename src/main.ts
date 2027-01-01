@@ -30,7 +30,7 @@ const state = {
 };
 
 /** One crossing in first person. Time runs at real speed and starts just before WALK. */
-interface Run extends Walk { turn: number | null; steered: boolean; stepped: boolean; steppedAt: number; caught: boolean; finished: boolean; honked: boolean; lastStep: number }
+interface Run extends Walk { turn: number | null; steered: boolean; stepped: boolean; steppedAt: number; stopped: number; arrived: number | null; caught: boolean; finished: boolean; honked: boolean; lastStep: number }
 let run: Run | null = null;
 const LEAD_IN = -2.4;
 
@@ -131,7 +131,7 @@ function render() {
   const fits = c.walk + add <= LIMITS.walk[1];
   const fix = $<HTMLButtonElement>('fix');
   fix.disabled = !state.beforeFix && (add === 0 || !fits);
-  fix.textContent = state.beforeFix ? `Undo the extra ${fmt(c.walk - state.beforeFix.walk)} s` : !fits ? 'More time can’t fix this' : add ? `Add ${add} s for everyone` : 'Everyone makes it';
+  fix.textContent = state.beforeFix ? `Undo the extra ${fmt(c.walk - state.beforeFix.walk)} s` : !fits ? `Needs over ${LIMITS.walk[1]} s of walk` : add ? `Add ${add} s for everyone` : 'Everyone makes it';
   $('cross').textContent = `Cross as ${the(lead())}`;
   $('place-label').textContent = state.name || (state.source === 'sample' ? 'Sample crossing' : 'Your crossing');
 
@@ -169,7 +169,7 @@ function renderLetter() {
 function startRun(p: Person) {
   startSound();
   scrollTo({ top: 0 });
-  run = { person: p, feet: 0, moving: false, yaw: 0, pitch: 0, turn: null, steered: false, stepped: false, steppedAt: 0, caught: false, finished: false, honked: false, lastStep: 0 };
+  run = { person: p, feet: 0, moving: false, yaw: innerHeight > innerWidth ? -0.17 : 0, pitch: 0, turn: null, steered: false, stepped: false, steppedAt: 0, stopped: 0, arrived: null, caught: false, finished: false, honked: false, lastStep: 0 };
   state.time = LEAD_IN;
   document.body.classList.add('walking');
   $('hud').hidden = false;
@@ -188,7 +188,7 @@ function endRun() {
 }
 
 function toggleStride() {
-  if (!run || run.caught || run.finished || state.time < 0) return;
+  if (!run || run.caught || run.finished || run.arrived !== null || state.time < 0) return;
   if (!run.stepped) run.steppedAt = state.time;
   run.stepped = true;
   run.moving = !run.moving;
@@ -212,25 +212,31 @@ function finish(made: boolean) {
   if (!run) return;
   run.finished = true;
   const c = state.crossing;
-  const spare = release(c) - state.time;
+  const spare = release(c) - (run.arrived ?? state.time);
   const left = c.width - run.feet;
   const needed = secondsNeeded(c, people());
-  const add = c.walk + needed <= LIMITS.walk[1] ? needed : 0;
+  const late = run.steppedAt - c.stepOff;
+  const dawdled = run.stopped > 1;
+  // A timing that works for a prompt start can still be too short for the start you made.
+  const short = needed || (dawdled ? 0 : Math.ceil(run.steppedAt + c.width / run.person.speed - release(c)));
+  const add = !made && short > 0 && c.walk + short <= LIMITS.walk[1] ? short : 0;
   $('hud').hidden = true;
   $('result').hidden = false;
   $('result').classList.toggle('bad', !made);
   $('result-h').textContent = made ? `Across, with ${fmt(Math.max(0, spare))} s to spare`
     : run.feet > 0 ? `The cars have a green. You are ${feet(left)} ft from the curb.` : 'The cars have a green. You never left the curb.';
   const passes = checks(c).slice(0, 3).every((k) => k.pass);
-  const late = run.steppedAt - c.stepOff;
-  $('result-why').textContent = made || !run.feet ? ''
+  const extra = state.beforeFix ? c.walk - state.beforeFix.walk : 0;
+  $('result-why').textContent = made ? (extra ? `${fmt(extra)} more seconds did that.` : '')
+    : !run.feet ? ''
+    : dawdled ? `You stopped for ${Math.round(run.stopped)} s on the way.`
     : !needed && late > 0.2 ? `You stepped off ${fmt(run.steppedAt)} s into the walk sign. This timing allows ${fmt(c.stepOff)}.`
       : passes ? 'This signal passes all 3 national timing checks.' : '';
   const again = $('again');
-  again.textContent = made ? 'Cross again' : add ? `Cross again with ${add} more seconds` : 'Cross again';
+  again.textContent = made ? 'Cross again' : add ? `Cross again with ${add} more second${add === 1 ? '' : 's'}` : 'Cross again';
   again.onclick = () => {
     const p = run!.person;
-    if (!made && add) addSeconds();
+    if (add) addSeconds(add);
     startRun(p);
   };
   again.focus({ preventScroll: true });
@@ -251,10 +257,21 @@ function advanceRun(r: Run, dt: number) {
     }
     if (r.feet > c.width + 5) r.moving = false;
   }
+  else if (r.stepped && !r.finished && state.time < release(c)) r.stopped += dt;
   if (r.turn !== null && !r.steered) r.yaw += (r.turn - r.yaw) * (1 - Math.exp(-dt * 3.2));
   if (r.finished) return;
   const end = release(c);
-  if (r.feet >= c.width && state.time <= end) finish(true);
+  if (r.arrived === null && !r.caught && r.feet >= c.width && state.time <= end) {
+    // Safe on the curb, you turn around and watch the cars go.
+    r.arrived = state.time;
+    r.steered = false;
+    r.turn = -Math.PI * 0.87;
+    $('hud').hidden = true;
+  }
+  if (r.arrived !== null) {
+    if (state.time >= end) setEngine(1);
+    if (state.time > r.arrived + 2.2) finish(true);
+  }
   else if (state.time >= end) {
     if (!r.caught) {
       // You stop where the green finds you, and turn to face the nearest driver.
@@ -429,9 +446,9 @@ bar.addEventListener('pointerdown', (e) => {
 
 $('width').oninput = () => edit({ width: $<HTMLInputElement>('width').valueAsNumber });
 
-function addSeconds() {
+function addSeconds(n = secondsNeeded(state.crossing, people())) {
   state.beforeFix ??= { ...state.crossing };
-  edit({ walk: state.crossing.walk + secondsNeeded(state.crossing, people()) }, true);
+  edit({ walk: state.crossing.walk + n }, true);
 }
 $('fix').onclick = () => {
   if (state.beforeFix) {

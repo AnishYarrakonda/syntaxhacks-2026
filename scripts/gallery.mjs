@@ -37,7 +37,7 @@ const jobs = [
     await p.waitForTimeout(1200);
     await p.screenshot({ path: `${out}/1-caught-by-the-green.png` });
   },
-  async () => { const p = await open(); await seek(p, 28.9, 38.8); await p.screenshot({ path: `${out}/3-two-still-in-the-road.png` }); },
+  async () => { const p = await open(); await seek(p, 28.9, 38.8); await p.screenshot({ path: `${out}/3-two-wont-make-it.png` }); },
   async () => {
     const p = await open();
     await p.click('#open-clock'); await p.click('#w-sample'); await p.waitForSelector('#v-go:enabled'); await p.click('#v-go');

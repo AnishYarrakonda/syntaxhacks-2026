@@ -27,7 +27,7 @@ export function writeLetter(c: Crossing, people: Person[], place: string, source
   if (late.length) {
     const rows = late.map((p) => {
       const r = judge(c, p.speed);
-      return `- ${p.label}, ${fmt(p.speed, 2)} ft/s: ${Math.max(1, Math.round(r.shortBy))} feet from the curb when cars are released`;
+      return `- ${p.label}, ${fmt(p.speed, 2)} ft/s: ${Math.round(r.shortBy) > 1 ? `${Math.round(r.shortBy)} feet` : '1 foot'} from the curb when cars are released`;
     });
     out.push(`For someone who steps off ${s(c.stepOff)} after WALK appears, these average walking speeds from the Federal Highway Administration do not make it across in time:\n${rows.join('\n')}`);
   } else {

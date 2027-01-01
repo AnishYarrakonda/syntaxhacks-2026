@@ -148,7 +148,8 @@ dialog p { margin-bottom: 16px; text-wrap: pretty; }
   .hud, .result { left: 16px; right: 16px; bottom: 16px; max-width: none; }
   #to-go { font-size: 42px; }
   .result { padding: 20px 18px; max-width: none; }
-  .result h2 { font-size: 27px; }
+  .result h2 { font-size: 24px; }
+  .result { gap: 14px; }
   .cast button { flex: none; padding: 11px 16px 7px; }
   .signal { padding: 10px 16px 0; gap: 12px; }
   .seg { padding-left: 8px; font-size: 14px; }
@@ -172,4 +173,7 @@ dialog p { margin-bottom: 16px; text-wrap: pretty; }
   .stage { height: calc(100svh - 128px); min-height: 200px; }
   .walking .stage { height: 100svh; }
   #to-go { font-size: 34px; }
+  .result { max-width: 380px; padding: 14px 16px; gap: 12px; }
+  .result h2 { font-size: 21px; }
+  .result p { font-size: 15px; margin-top: -6px; }
 }
