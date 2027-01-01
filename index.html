@@ -1,0 +1,95 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Curb to Curb: does your crosswalk give people enough time?</title>
+  <meta name="description" content="Clock a real walk signal, see who is still in the road when cars get a green, and send your city the numbers.">
+  <meta name="theme-color" content="#56595b">
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+</head>
+<body>
+  <main>
+    <section class="stage" aria-label="Crossing simulation">
+      <canvas id="scene" aria-hidden="true"></canvas>
+      <header class="signs">
+        <div class="blade"><h1>Curb to Curb</h1><p id="place-label">Sample crossing</p></div>
+        <button class="sign clock-open" id="open-clock">Clock a real crosswalk</button>
+      </header>
+      <button class="curb-handle" id="curb" role="slider" aria-label="Road width in feet" aria-orientation="horizontal"><span id="curb-ft"></span></button>
+      <p class="sr" id="verdict" role="status"></p>
+    </section>
+
+    <section class="dock" aria-label="Signal timing">
+      <div class="transport">
+        <button id="play" class="round" aria-label="Pause"></button>
+        <output id="now">0.0 s</output>
+        <button id="rate" class="plain" aria-label="Playback speed">4× speed</button>
+      </div>
+      <div class="rail" id="rail">
+        <div class="pins" id="pins"></div>
+        <div class="bar" id="bar">
+          <div class="seg walk"><b>Walk</b></div>
+          <div class="seg flash"><b>Flashing hand</b></div>
+          <div class="seg solid"><b>Solid</b></div>
+          <div class="seg cars"><b>Cars go</b></div>
+          <button class="grip" id="grip-walk" role="slider" aria-label="WALK seconds"></button>
+          <button class="grip" id="grip-flash" role="slider" aria-label="Flashing hand seconds"></button>
+          <button class="off" id="grip-off" role="slider" aria-label="Seconds into WALK when people step off"><span>step off</span></button>
+          <div class="head" id="playhead"></div>
+        </div>
+      </div>
+      <div class="controls">
+        <div class="steppers" id="steppers"></div>
+        <label class="check"><input type="checkbox" id="island"> Median island</label>
+        <button id="fix" class="fix"></button>
+      </div>
+    </section>
+
+    <div class="below">
+      <section class="book" aria-labelledby="book-h">
+        <h2 id="book-h">What the signal manual asks for</h2>
+        <p id="book-sum" class="lede"></p>
+        <table>
+          <thead><tr><th scope="col">Guidance</th><th scope="col">Needs</th><th scope="col">Has</th><th scope="col">Result</th></tr></thead>
+          <tbody id="checks"></tbody>
+        </table>
+        <p class="fine">Section 4I.06 of the Manual on Uniform Traffic Control Devices (MUTCD), checked against the <a href="https://dot.ca.gov/-/media/dot-media/programs/safety-programs/documents/ca-mutcd/2026/2026-camutcd-2026-4i-a11y.pdf">2026 California edition</a>. Most of it is guidance, so engineers can depart from it with a reason. This is a screening tool, not an engineering study.</p>
+      </section>
+
+      <section class="crowd" aria-labelledby="crowd-h">
+        <h2 id="crowd-h">Who is crossing</h2>
+        <ul id="people"></ul>
+        <div class="pace" id="pace">
+          <h3>Add someone you know</h3>
+          <p>Mark out a distance, walk it at a normal pace, and time it.</p>
+          <div class="pace-row">
+            <label>Distance <span class="unit"><input id="pace-ft" type="number" inputmode="decimal" min="5" max="200" step="1" value="13"> ft</span></label>
+            <button id="pace-btn" class="plain">Start walking</button>
+            <button id="pace-clear" class="plain" hidden>Remove</button>
+          </div>
+          <p id="pace-out" role="status"></p>
+        </div>
+        <p class="fine">Speeds are averages from the <a href="https://www.fhwa.dot.gov/publications/research/safety/pedbike/05085/pptchapt8.cfm">Federal Highway Administration</a>, so plenty of people are slower. A <a href="https://www.ucl.ac.uk/news/2012/jun/most-older-pedestrians-unable-cross-road-time">UK study</a> measured people over 65 at 0.9 m/s (men) and 0.8 m/s (women), or 3.0 and 2.6 ft/s.</p>
+      </section>
+
+      <section class="letter" id="letter" aria-labelledby="letter-h">
+        <h2 id="letter-h">Send it to the city</h2>
+        <p id="letter-note" class="note"></p>
+        <label>Where is it? <input id="place" type="text" maxlength="80" placeholder="Main St at 2nd Ave, north side" autocomplete="off"></label>
+        <label class="grow">Your letter <textarea id="letter-text" rows="18" spellcheck="true"></textarea></label>
+        <div class="row">
+          <button id="copy-letter" class="sign">Copy letter</button>
+          <a id="mail-letter" class="plain" href="mailto:">Open in email</a>
+          <button id="copy-link" class="plain">Copy link to this crossing</button>
+        </div>
+        <p id="copied" role="status"></p>
+      </section>
+    </div>
+    <footer>Nothing you enter or film leaves this device. Built with Claude Code. <a href="https://github.com/AnishYarrakonda/syntaxhacks-2026">Source</a></footer>
+  </main>
+
+  <dialog id="clock" aria-labelledby="clock-h"></dialog>
+  <script type="module" src="/src/main.ts"></script>
+</body>
+</html>
